@@ -1,0 +1,118 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "lib": [
+      "es6",
+      "es2017",
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "noImplicitAny": true,
+    "noImplicitThis": true,
+    "strictNullChecks": true,
+    "allowJs": true,
+    "allowSyntheticDefaultImports": true,
+    "jsx": "preserve",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "preserveConstEnums": true,
+    "removeComments": false,
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "incremental": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+      "@/app/*": [
+        "app/*"
+      ],
+      "@/components/*": [
+        "components/*"
+      ],
+      "@/config/*": [
+        "config/*"
+      ],
+      "@/context/*": [
+        "context/*"
+      ],
+      "@/hooks/*": [
+        "hooks/*"
+      ],
+      "@/locales/*": [
+        "locales/*"
+      ],
+      "@/public/*": [
+        "public/*"
+      ],
+      "@/routes/*": [
+        "routes/*"
+      ],
+      "@/server-actions/*": [
+        "server-actions/*"
+      ],
+      "@/styles/*": [
+        "styles/*"
+      ],
+      "@/test/*": [
+        "test/*"
+      ],
+      "@/types/*": [
+        "types/*"
+      ],
+      "@/utils/*": [
+        "utils/*"
+      ],
+      "@/images/*": [
+        "public/assets/images/*"
+      ],
+      "@/db/*": [
+        "db/*"
+      ]
+    },
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
+  },
+  "types": [
+    "@testing-library/jest-dom",
+    "jest",
+    "node",
+    "@testing-library/user-event"
+  ],
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    "jest-setup.ts",
+    "next.config.js",
+    "public",
+    "app/components/**/*",
+    "app/**/*",
+    ".next/types/**/*.ts",
+    "tailwind.config.js",
+    "components/Header",
+    "components/LanguageChanger",
+    "components/shared",
+    "components/Sidebar",
+    "components/TranslationsProvider",
+    "utils/i18n.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "build",
+    ".next"
+  ]
+}
