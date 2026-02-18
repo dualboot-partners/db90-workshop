@@ -11,6 +11,7 @@ interface ButtonProps {
   className?: string;
   onClick?: () => void;
   type?: "button" | "submit" | "reset";
+  disabled?: boolean;
 }
 
 const Button = ({
@@ -22,6 +23,7 @@ const Button = ({
   className = "",
   onClick,
   type = "button",
+  disabled = false,
   ...props
 }: ButtonProps) => {
   const getButtonClasses = () => {
@@ -50,7 +52,13 @@ const Button = ({
   }
 
   return (
-    <button className={buttonClasses} onClick={onClick} type={type} {...props}>
+    <button
+      className={buttonClasses}
+      onClick={onClick}
+      type={type}
+      disabled={disabled}
+      {...props}
+    >
       {label}
       {children}
     </button>

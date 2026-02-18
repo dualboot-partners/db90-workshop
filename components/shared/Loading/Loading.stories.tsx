@@ -1,11 +1,13 @@
-import { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/nextjs";
 import Loading from "./Loading";
 
-export default {
+const meta: Meta<typeof Loading> = {
   title: "Loading",
   tags: ["autodocs"],
   component: Loading
-} as Meta;
+};
+
+export default meta;
 
 export const Default: StoryObj<typeof Loading> = {
   args: {

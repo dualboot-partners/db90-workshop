@@ -1,30 +1,37 @@
 "use client";
-import { Link } from "@/components/shared";
+
+import { Avatar, Link, Text } from "@/components/shared";
 import appRoutes from "@/routes/appRoutes";
 import {
-  ChartBarIcon,
-  Cog6ToothIcon,
-  DocumentTextIcon,
   HomeIcon,
-  UsersIcon
+  ShoppingCartIcon,
+  TableCellsIcon
 } from "@heroicons/react/24/outline";
+import { usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 
-const Sidebar = () => {
+const Sidebar = (): React.ReactElement => {
   const { t } = useTranslation();
+  const pathname = usePathname() ?? "";
 
   const navItems = [
+    { icon: HomeIcon, label: t("navShop"), href: appRoutes.rootPath() },
     {
-      icon: HomeIcon,
-      label: t("dashboard"),
-      href: appRoutes.rootPath(),
-      active: true
+      icon: ShoppingCartIcon,
+      label: t("navCheckout"),
+      href: appRoutes.checkoutPath()
     },
-    { icon: DocumentTextIcon, label: t("documents"), href: "#", active: false },
-    { icon: UsersIcon, label: t("team"), href: "#", active: false },
-    { icon: ChartBarIcon, label: t("analytics"), href: "#", active: false },
-    { icon: Cog6ToothIcon, label: t("settings"), href: "#", active: false }
+    {
+      icon: TableCellsIcon,
+      label: t("navAdminOrders"),
+      href: appRoutes.adminOrdersPath()
+    }
   ];
+
+  const isActive = (href: string): boolean => {
+    if (href === "/") return pathname === "/" || pathname === "";
+    return pathname.startsWith(href);
+  };
 
   return (
     <aside className="loop-sidebar dark:border-gray-800 dark:bg-gray-900">
@@ -34,14 +41,12 @@ const Sidebar = () => {
             const Icon = item.icon;
             return (
               <Link
-                key={index}
+                key={`${item.href}-${index}`}
                 href={item.href}
-                className={`loop-nav-item ${item.active ? "active" : ""}`}
+                className={`loop-nav-item ${isActive(item.href) ? "active" : ""}`}
               >
                 <Icon className="mr-3 h-5 w-5 text-gray-400 dark:text-gray-500" />
-                <span className="text-gray-700 dark:text-gray-300">
-                  {item.label}
-                </span>
+                <Text variant="secondary">{item.label}</Text>
               </Link>
             );
           })}
@@ -51,18 +56,14 @@ const Sidebar = () => {
       {/* Bottom section */}
       <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 p-6 dark:border-gray-800">
         <div className="flex items-center space-x-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 dark:bg-gray-700">
-            <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
-              SC
-            </span>
-          </div>
+          <Avatar initials="SC" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-gray-900 dark:text-white">
+            <Text as="p" size="sm" weight="medium" truncate>
               {t("seedCreator")}
-            </p>
-            <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+            </Text>
+            <Text as="p" size="xs" variant="mutedLight" truncate>
               {t("creatorEmail")}
-            </p>
+            </Text>
           </div>
         </div>
       </div>

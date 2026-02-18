@@ -1,5 +1,7 @@
 "use client";
+import { Backdrop } from "@/components/shared";
 import i18nConfig from "@/i18nConfig";
+import { getCurrentLocale } from "@/utils/i18n";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,12 +21,10 @@ const LanguageChanger = () => {
   const currentPathname = usePathname();
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const currentLocale = getCurrentLocale(currentPathname);
 
   const handleChange = (newLocale: string) => {
     if (!currentPathname) return;
-
-    // Get current locale from pathname
-    const currentLocale = getCurrentLocale();
 
     // Construct the new path
     let newPath: string;
@@ -87,22 +87,6 @@ const LanguageChanger = () => {
     setIsOpen(false);
   };
 
-  const getCurrentLocale = () => {
-    if (!currentPathname) return i18nConfigTyped.defaultLocale;
-
-    for (const locale of i18nConfigTyped.locales) {
-      if (
-        currentPathname === `/${locale}` ||
-        currentPathname.startsWith(`/${locale}/`)
-      ) {
-        return locale;
-      }
-    }
-    return i18nConfigTyped.defaultLocale;
-  };
-
-  const currentLocale = getCurrentLocale();
-
   // Generate language names dynamically based on i18nConfig locales
   const getLanguageName = (locale: string) => {
     const languageNames: Record<string, string> = {
@@ -138,11 +122,7 @@ const LanguageChanger = () => {
       {/* Dropdown Menu */}
       {isOpen && (
         <>
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 z-10"
-            onClick={() => setIsOpen(false)}
-          />
+          <Backdrop variant="transparent" onClick={() => setIsOpen(false)} />
 
           {/* Menu */}
           <div className="absolute right-0 z-20 mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">

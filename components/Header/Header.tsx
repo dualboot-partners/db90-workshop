@@ -1,81 +1,92 @@
 "use client";
+
+import CartBadge from "@/components/CartBadge/CartBadge";
+import CartDrawer from "@/components/CartDrawer/CartDrawer";
 import LanguageChanger from "@/components/LanguageChanger/LanguageChanger";
-import { Link } from "@/components/shared";
+import { Avatar, IconButton, Link } from "@/components/shared";
 import appRoutes from "@/routes/appRoutes";
 import { MoonIcon, SunIcon } from "@heroicons/react/24/outline";
 import { useTheme } from "next-themes";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-const Header = () => {
+const Header = (): React.ReactElement => {
   const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
 
-  // Prevent hydration mismatch by only rendering theme-dependent content after mount
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  const openCart = useCallback(() => setCartOpen(true), []);
+  const closeCart = useCallback(() => setCartOpen(false), []);
+
   const isDarkMode = theme === "dark";
 
   return (
-    <header className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-      <div className="flex items-center justify-between px-6 py-4">
-        {/* Logo Section */}
-        <Link
-          href={appRoutes.rootPath()}
-          className="flex items-center space-x-3"
-        >
-          <div className="relative h-8 w-auto">
-            <Image
-              src="/assets/images/logo.png"
-              alt={t("logoAlt")}
-              width={197}
-              height={56}
-              className="h-full w-auto object-contain"
-              priority
-            />
-          </div>
-        </Link>
-
-        {/* Right Section */}
-        <div className="flex items-center space-x-4">
-          <LanguageChanger />
-
-          {/* Theme Toggle Button */}
-          <button
-            onClick={() => setTheme(isDarkMode ? "light" : "dark")}
-            className="rounded-md p-2 text-gray-500 transition-colors duration-200 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-300"
-            title={
-              mounted
-                ? isDarkMode
-                  ? t("switchToLightMode")
-                  : t("switchToDarkMode")
-                : t("toggleTheme")
-            }
+    <>
+      <header className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex items-center justify-between px-6 py-4">
+          <Link
+            href={appRoutes.rootPath()}
+            className="flex items-center space-x-3"
           >
-            {!mounted ? (
-              <MoonIcon className="h-5 w-5" />
-            ) : isDarkMode ? (
-              <SunIcon className="h-5 w-5" />
-            ) : (
-              <MoonIcon className="h-5 w-5" />
-            )}
-          </button>
+            <div className="relative h-8 w-auto">
+              <Image
+                src="/assets/images/logo.png"
+                alt={t("logoAlt")}
+                width={197}
+                height={56}
+                className="h-full w-auto object-contain"
+                priority
+              />
+            </div>
+          </Link>
 
-          {/* User Avatar/Profile area (placeholder) */}
-          <div className="flex items-center space-x-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 dark:bg-gray-700">
-              <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
-                SC
-              </span>
+          <div className="flex items-center space-x-4">
+            <CartBadge onOpenCart={openCart} />
+            <LanguageChanger />
+
+            {/* Theme Toggle Button */}
+            <IconButton
+              icon={
+                !mounted ? (
+                  <MoonIcon className="h-5 w-5" />
+                ) : isDarkMode ? (
+                  <SunIcon className="h-5 w-5" />
+                ) : (
+                  <MoonIcon className="h-5 w-5" />
+                )
+              }
+              onClick={() => setTheme(isDarkMode ? "light" : "dark")}
+              aria-label={
+                mounted
+                  ? isDarkMode
+                    ? t("switchToLightMode")
+                    : t("switchToDarkMode")
+                  : t("toggleTheme")
+              }
+              title={
+                mounted
+                  ? isDarkMode
+                    ? t("switchToLightMode")
+                    : t("switchToDarkMode")
+                  : t("toggleTheme")
+              }
+            />
+
+            {/* User Avatar/Profile area (placeholder) */}
+            <div className="flex items-center space-x-2">
+              <Avatar initials="SC" />
             </div>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
+      <CartDrawer isOpen={cartOpen} onClose={closeCart} />
+    </>
   );
 };
 

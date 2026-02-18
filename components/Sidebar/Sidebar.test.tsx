@@ -7,24 +7,30 @@ jest.mock("react-i18next", () => ({
 
 jest.mock("@/routes/appRoutes", () => ({
   __esModule: true,
-  default: { rootPath: () => "/" }
+  default: {
+    rootPath: () => "/",
+    checkoutPath: () => "/checkout",
+    adminOrdersPath: () => "/admin/orders"
+  }
+}));
+
+jest.mock("next/navigation", () => ({
+  usePathname: jest.fn(() => "/")
 }));
 
 describe("Sidebar", () => {
   it("should render all navigation items with correct labels and icons", () => {
     render(<Sidebar />);
 
-    expect(screen.getByText("dashboard")).toBeInTheDocument();
-    expect(screen.getByText("documents")).toBeInTheDocument();
-    expect(screen.getByText("team")).toBeInTheDocument();
-    expect(screen.getByText("analytics")).toBeInTheDocument();
-    expect(screen.getByText("settings")).toBeInTheDocument();
+    expect(screen.getByText("navShop")).toBeInTheDocument();
+    expect(screen.getByText("navCheckout")).toBeInTheDocument();
+    expect(screen.getByText("navAdminOrders")).toBeInTheDocument();
   });
 
   it("should render the active nav item with the active class", () => {
     render(<Sidebar />);
 
-    const activeItem = screen.getByText("dashboard").closest("a");
+    const activeItem = screen.getByText("navShop").closest("a");
     expect(activeItem).toHaveClass("active");
   });
 

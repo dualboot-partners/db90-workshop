@@ -1,6 +1,7 @@
 "use client";
 
 import i18nConfig from "@/i18nConfig";
+import { getCurrentLocale } from "@/utils/i18n";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { ReactNode } from "react";
@@ -11,6 +12,7 @@ interface LinkProps {
   className?: string;
   target?: string;
   rel?: string;
+  onClick?: () => void;
 }
 
 const Link = ({ href, children, ...props }: LinkProps) => {
@@ -28,19 +30,7 @@ const Link = ({ href, children, ...props }: LinkProps) => {
     );
   }
 
-  // Get current locale from pathname
-  const getCurrentLocale = () => {
-    if (!pathname) return i18nConfig.defaultLocale;
-
-    for (const locale of i18nConfig.locales) {
-      if (pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`) {
-        return locale;
-      }
-    }
-    return i18nConfig.defaultLocale;
-  };
-
-  const currentLocale = getCurrentLocale();
+  const currentLocale = getCurrentLocale(pathname);
 
   // Build locale-aware href
   const getLocalizedHref = () => {

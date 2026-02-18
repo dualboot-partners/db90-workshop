@@ -1,7 +1,7 @@
-import { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/nextjs";
 import Button from "./Button";
 
-export default {
+const meta: Meta<typeof Button> = {
   title: "Button",
   tags: ["autodocs"],
   component: Button,
@@ -12,7 +12,9 @@ export default {
     },
     onClick: { action: "clicked" }
   }
-} as Meta;
+};
+
+export default meta;
 
 export const Primary: StoryObj<typeof Button> = {
   args: {

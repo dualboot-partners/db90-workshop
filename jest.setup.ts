@@ -96,6 +96,16 @@ const i18nMock = {
     },
     resources: {},
     t: (key: string) => key
+  }),
+  getCurrentLocale: jest.fn((pathname: string | null) => {
+    const config = jest.requireMock<{ default: { defaultLocale: string; locales: string[] } }>("@/i18nConfig").default;
+    if (!pathname) return config.defaultLocale;
+    for (const locale of config.locales) {
+      if (pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`) {
+        return locale;
+      }
+    }
+    return config.defaultLocale;
   })
 };
 

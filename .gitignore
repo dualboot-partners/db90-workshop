@@ -58,5 +58,9 @@ yarn-error.log*
 .env.development
 .env.production
 
+# Prisma SQLite
+prisma/*.db
+prisma/*.db-journal
+
 # vercel
 .vercel

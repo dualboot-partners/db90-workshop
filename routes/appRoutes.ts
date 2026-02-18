@@ -4,8 +4,11 @@ import { memoize } from "@/utils/memoize";
 
 export default {
   rootPath: () => "/",
+  checkoutPath: () => "/checkout",
+  orderConfirmationPath: memoize(
+    (orderId: string) => `/order-confirmation/${orderId}`
+  ),
+  adminOrdersPath: () => "/admin/orders",
   examplePath: () => "/example",
-
-  /* examples */
   exampleDynamicRouteWithParam: memoize((param: string) => `/route/${param}/`)
 };

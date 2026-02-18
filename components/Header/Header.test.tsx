@@ -1,7 +1,17 @@
+import { CartProvider } from "@/context/CartContext";
 import { render, screen } from "@/utils/test-utils";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "next-themes";
 import Header from "./Header";
+
+const renderHeader = () =>
+  render(
+    <ThemeProvider attribute="class">
+      <CartProvider>
+        <Header />
+      </CartProvider>
+    </ThemeProvider>
+  );
 
 // Mock next-themes
 jest.mock("next-themes", () => ({
@@ -39,11 +49,7 @@ describe("Header component", () => {
       setTheme: mockSetTheme
     });
 
-    render(
-      <ThemeProvider attribute="class">
-        <Header />
-      </ThemeProvider>
-    );
+    renderHeader();
 
     // Find button by title since it doesn't have data-testid
     const button = screen.getByTitle("switchToDarkMode");
@@ -59,11 +65,7 @@ describe("Header component", () => {
     });
 
     // Re-render to reflect theme change
-    render(
-      <ThemeProvider attribute="class">
-        <Header />
-      </ThemeProvider>
-    );
+    renderHeader();
 
     const darkButton = screen.getByTitle("switchToLightMode");
     await user.click(darkButton);
@@ -71,11 +73,7 @@ describe("Header component", () => {
   });
 
   it("should render logo as a link", () => {
-    render(
-      <ThemeProvider attribute="class">
-        <Header />
-      </ThemeProvider>
-    );
+    renderHeader();
 
     // Look for the logo image
     const logo = screen.getByAltText("logoAlt");

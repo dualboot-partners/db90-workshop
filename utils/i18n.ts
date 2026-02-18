@@ -55,3 +55,18 @@ export async function initTranslations(
     t: i18nInstance.t
   };
 }
+
+/**
+ * Extracts the current locale from a pathname
+ * Works with client components using usePathname()
+ */
+export function getCurrentLocale(pathname: string | null): string {
+  if (!pathname) return i18nConfig.defaultLocale;
+
+  for (const locale of i18nConfig.locales) {
+    if (pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`) {
+      return locale;
+    }
+  }
+  return i18nConfig.defaultLocale;
+}
