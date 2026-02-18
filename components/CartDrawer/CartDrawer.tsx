@@ -48,6 +48,7 @@ const CartDrawer = ({
           description={t("cartEmptyDescription")}
           actionLabel={t("continueShopping")}
           actionHref="/"
+          onAction={onClose}
         />
       ) : (
         <ul className="divide-y divide-gray-200 dark:divide-gray-700">

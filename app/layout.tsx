@@ -4,6 +4,7 @@ import { Providers } from "@/context/providers";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { ReactNode } from "react";
+import { Toaster } from "sonner";
 
 const font = Inter({
   subsets: ["latin"],
@@ -46,7 +47,10 @@ const RootLayout = ({ children }: RootLayoutProps) => {
       <body
         className={`${font.className} overflow-y-scroll-auto font-base relative min-h-screen w-full overflow-x-hidden scroll-smooth antialiased`}
       >
-        <Providers>{children}</Providers>
+        <Providers>
+          <Toaster theme="system" position="bottom-right" richColors duration={2000} closeButton />
+          {children}
+        </Providers>
       </body>
     </html>
   );

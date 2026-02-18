@@ -3,7 +3,6 @@
 import {
   Button,
   EmptyState,
-  InlineAlert,
   PageContainer,
   PageHeader,
   Price,
@@ -17,6 +16,7 @@ import { getCurrentLocale } from "@/utils/i18n";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 const CheckoutContent = (): React.ReactElement => {
   const pathname = usePathname();
@@ -25,11 +25,9 @@ const CheckoutContent = (): React.ReactElement => {
   const router = useRouter();
   const { items, getSubtotal, clearCart } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const handlePlaceOrder = useCallback(async () => {
     if (items.length === 0) return;
-    setError(null);
     setIsSubmitting(true);
     try {
       const result = await placeOrder({ items });
@@ -45,7 +43,7 @@ const CheckoutContent = (): React.ReactElement => {
         (payload && !payload.success ? payload.error : null) ||
         result?.serverError ||
         t("placeOrderError");
-      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -107,10 +105,6 @@ const CheckoutContent = (): React.ReactElement => {
           </Text>
         </div>
       </div>
-
-      {error && (
-        <InlineAlert message={error} variant="error" className="mb-4" />
-      )}
 
       <Button
         variant="primary"

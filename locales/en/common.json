@@ -40,6 +40,7 @@
   "switchToDarkMode": "Switch to dark mode",
   "toggleTheme": "Toggle theme",
   "addToCart": "Add to Cart",
+  "addToCartSuccess": "Item added to cart",
   "catalogTitle": "Shop",
   "catalogTagline": "Browse our selection and add items to your cart.",
   "cartDrawerTitle": "Your Cart",

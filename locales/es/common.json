@@ -40,6 +40,7 @@
   "switchToDarkMode": "Cambiar a modo oscuro",
   "toggleTheme": "Alternar tema",
   "addToCart": "Añadir al carrito",
+  "addToCartSuccess": "Artículo añadido al carrito",
   "catalogTitle": "Tienda",
   "catalogTagline": "Explora nuestra selección y añade productos al carrito.",
   "cartDrawerTitle": "Tu carrito",

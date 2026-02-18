@@ -70,7 +70,12 @@ describe("RootLayout", () => {
 
     const providers = body.props.children;
     expect(providers.type.name).toBe("Providers");
-    expect(providers.props.children).toBe(testChild);
+
+    // Providers now renders [<Toaster />, children] — verify the Toaster
+    // is first and the passed children follow it
+    const [toaster, passedChildren] = providers.props.children;
+    expect(toaster.type.render.name).toBe("Toaster");
+    expect(passedChildren).toBe(testChild);
   });
 
   it("handles null children", () => {
@@ -78,7 +83,9 @@ describe("RootLayout", () => {
     const [, body] = result.props.children;
 
     const providers = body.props.children;
-    expect(providers.props.children).toBe(null);
+    const [toaster, passedChildren] = providers.props.children;
+    expect(toaster.type.render.name).toBe("Toaster");
+    expect(passedChildren).toBe(null);
   });
 
   it("handles multiple children", () => {
@@ -92,6 +99,8 @@ describe("RootLayout", () => {
     const [, body] = result.props.children;
 
     const providers = body.props.children;
-    expect(providers.props.children).toBe(children);
+    const [toaster, passedChildren] = providers.props.children;
+    expect(toaster.type.render.name).toBe("Toaster");
+    expect(passedChildren).toBe(children);
   });
 });

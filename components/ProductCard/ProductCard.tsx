@@ -4,6 +4,7 @@ import { Badge, Button, Price, Text } from "@/components/shared";
 import { useCart } from "@/context/CartContext";
 import Image from "next/image";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 export interface ProductCardProduct {
   id: string;
@@ -31,6 +32,7 @@ const ProductCard = ({
       price: product.price,
       imageUrl: product.imageUrl
     });
+    toast.success(t("addToCartSuccess"));
   };
 
   return (
