@@ -40,6 +40,7 @@ package-lock.json
 /.cursor/
 !/.cursor/rules/
 !/.cursor/skills/
+!/.cursor/agents/
 /.vscode
 /.history
 /storybook-static
