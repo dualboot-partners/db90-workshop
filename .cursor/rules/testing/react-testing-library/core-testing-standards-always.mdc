@@ -1,0 +1,73 @@
+---
+description: Core testing standards using React Testing Library and userEvent
+globs: "**/*.test.{ts,tsx}"
+alwaysApply: false
+---
+
+# Core Testing Standards
+
+## Critical Rules
+
+- Use `@testing-library/react` with `userEvent` for user interactions, never `fireEvent`
+- Query priority: `getByRole` → `getByLabelText` → `getByText` → `getByTestId` (last resort)
+- Always use `waitFor()` for async operations and `findBy*` for elements appearing asynchronously
+- Test user-visible behavior, not implementation details
+- Import from custom `@test-utils/*` for consistent provider wrapping
+- Use path aliases consistently (`@components/*`, `@hooks/*`, etc.)
+- Mock external dependencies at the module boundary
+- Each test must be independent and able to run in isolation
+- Use descriptive test names: "should [expected behavior] when [condition]"
+- Always clean up after tests (timers, subscriptions, mocks)
+
+## Essential Patterns
+
+```typescript
+// ✅ Correct: Modern testing patterns
+import { render, screen, waitFor } from '@/utils/test-utils'
+import userEvent from '@testing-library/user-event'
+
+describe('Component', () => {
+  it('should handle user interaction correctly', async () => {
+    const user = userEvent.setup()
+    const mockHandler = jest.fn()
+
+    render(<Component onAction={mockHandler} />)
+
+    await user.click(screen.getByRole('button', { name: /submit/i }))
+
+    await waitFor(() => {
+      expect(mockHandler).toHaveBeenCalledWith(expect.objectContaining({
+        action: 'submit'
+      }))
+    })
+  })
+})
+
+// ❌ Wrong: Common anti-patterns to avoid
+// - Using fireEvent instead of userEvent
+// - Testing implementation details (state, refs)
+// - Not handling async properly
+// - Using container queries or classnames
+// - Forgetting to await user interactions
+```
+
+## Mock Management
+
+```typescript
+// Always reset mocks between tests
+beforeEach(() => {
+  jest.clearAllMocks()
+})
+
+// Prefer module mocks over inline mocks
+jest.mock('@api/jobService')
+
+// Use mock factories for consistency
+const mockJob = createMockJob({ status: 'active' })
+```
+
+## Accessibility First
+
+- Prefer queries that reflect how users interact with your app
+- Test keyboard navigation and screen reader behavior
+- Ensure proper ARIA labels and roles

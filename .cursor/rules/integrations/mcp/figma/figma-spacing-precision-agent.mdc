@@ -1,0 +1,126 @@
+---
+description: Figma spacing precision patterns for accurate gap and padding implementation
+globs:
+alwaysApply: false
+---
+
+# Figma Spacing & Padding Precision
+
+## Critical Rules
+
+- **EXTRACT ALL PADDING VALUES**: Always check Figma dev panel for px-* and py-* values separately
+- **VERIFY CONSISTENCY**: When Figma shows same component variants, verify ALL have same padding
+- **USE MCP FIGMA TOOLS**: Always use mcp_Figma_get_code to extract exact CSS values
+- **CHECK MULTIPLE NODES**: For component systems, check multiple node IDs to verify consistency
+- **COMPOUND PADDING**: Look for both padding shorthand and px/py specific values
+- **GAP VALUES**: Extract exact gap values for flex layouts (gap-1 = 4px, gap-2 = 8px)
+- **NEVER ASSUME**: Even if variants look similar, always verify exact measurements
+
+## Spacing Extraction Workflow
+
+### Step 1: Primary Extraction
+
+```
+1. Use mcp_Figma_get_code on main component node
+2. Look for className patterns: px-*, py-*, p-*, gap-*
+3. Note all padding values in extracted code
+```
+
+### Step 2: Variant Verification
+
+```
+1. Check ALL variant nodes (primary, secondary, filled, accent)
+2. Compare padding values across variants
+3. If documentation says "all badges have same padding", verify it
+```
+
+### Step 3: Implementation Mapping
+
+```
+- p-[4px] → padding: 4px all sides
+- px-2 py-1 → padding: 4px 8px (vertical horizontal)
+- px-3 py-2 → padding: 8px 12px
+- gap-1 → gap: 4px
+- gap-2 → gap: 8px
+```
+
+## Common Patterns to Verify
+
+### Component Padding Consistency
+
+```typescript
+// ✅ Correct: All variants use same padding when specified
+badgeStyle: {
+  accent: "px-ds-8 py-ds-4",  // 8px horizontal, 4px vertical
+  filled: "px-ds-8 py-ds-4"   // SAME padding for consistency
+}
+```
+
+### Size Variations
+
+```typescript
+// ✅ Correct: Different sizes may have different padding
+size: {
+  sm: "px-ds-4 py-ds-2",  // Smaller padding for small size
+  md: "px-ds-8 py-ds-4",  // Standard padding for medium
+  lg: "px-ds-12 py-ds-6"  // Larger padding for large size
+}
+```
+
+## Verification Checklist
+
+- [ ] Extracted padding from ALL component variants
+- [ ] Verified consistency across similar variants
+- [ ] Checked both shorthand (p-*) and specific (px-*, py-*) values
+- [ ] Confirmed gap values for flex layouts
+- [ ] Tested visual output matches Figma exactly
+- [ ] Updated documentation with correct spacing values
+
+## Examples
+
+<example>
+// ✅ Correct: Verified all badges have uniform padding
+// Checked nodes: 3066-4394, 2356-43996, confirmed in Figma
+const badgeVariants = cva(
+  ["inline-flex items-center gap-ds-4"],
+  {
+    variants: {
+      badgeStyle: {
+        accent: "px-ds-8 py-ds-4",  // Verified: 8px/4px
+        filled: "px-ds-8 py-ds-4"   // Verified: same padding
+      }
+    }
+  }
+)
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Assumed different styles need different padding
+const badgeVariants = cva(
+  ["inline-flex items-center gap-ds-4"],
+  {
+    variants: {
+      badgeStyle: {
+        accent: "px-ds-4 py-ds-4",  // Wrong: didn't verify
+        filled: "px-ds-8 py-ds-4"   // Inconsistent without checking
+      }
+    }
+  }
+)
+</example>
+
+## Red Flags to Watch For
+
+- Component variants that "look" the same but have different padding values
+- Assuming accent/filled styles need different spacing
+- Not checking the actual rendered padding in Figma dev mode
+- Missing gap values in flex containers
+- Inconsistent padding between similar components
+
+## Pro Tips
+
+1. **Always extract from multiple nodes** when user says "all have same padding"
+2. **Use Playwright/Browser tools** to verify final rendered spacing
+3. **Document exact pixel values** in component.figma.md files
+4. **Test with different content lengths** to ensure padding stays consistent
+5. **Check hover/active states** for padding changes

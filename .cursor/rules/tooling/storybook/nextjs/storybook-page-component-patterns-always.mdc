@@ -1,0 +1,243 @@
+---
+description: Patterns for creating Storybook stories for Next.js page components by extracting presentational logic
+globs: "**/*.stories.{ts,tsx}"
+alwaysApply: false
+---
+
+# Storybook Page Component Patterns
+
+## Critical Rules
+
+- **Extract presentational components**: Never create stories directly for page.tsx files with route params or async data
+- **Separate data fetching from presentation**: Page components fetch data, presentational components render it
+- **Create stories for presentational components**: Only the extracted presentational components get Storybook stories
+- **Pass data as props**: Stories should provide mock data directly as props, not rely on routing or async APIs
+- **Follow naming convention**: `PageContent` or `PagePresentation` suffix for extracted components
+- **Keep page components thin**: Minimal logic in page.tsx, delegate to testable presentational components
+
+## Pattern: Extract Presentational Components
+
+### Structure
+
+```
+app/[locale]/feature/[id]/
+  page.tsx                    // Data fetching only, no story
+  _components/
+    FeaturePageContent.tsx    // Presentational, gets story ✅
+    FeaturePageContent.stories.tsx
+```
+
+### Implementation
+
+```typescript
+// ❌ DON'T: Create stories for page components with async params
+// app/users/[userId]/page.tsx
+interface PageProps {
+  params: Promise<{ userId: string }>
+}
+
+export default async function UserPage({ params }: PageProps) {
+  const { userId } = await params
+  const user = await getUser(userId)
+
+  return (
+    <div>
+      <h1>{user.name}</h1>
+      <p>{user.email}</p>
+    </div>
+  )
+}
+// ❌ No story for this component!
+
+// ✅ DO: Extract presentational component
+// app/users/[userId]/page.tsx
+export default async function UserPage({ params }: PageProps) {
+  const { userId } = await params
+  const user = await getUser(userId)
+
+  // Delegate to presentational component
+  return <UserPageContent user={user} />
+}
+
+// app/users/[userId]/_components/UserPageContent.tsx
+export interface UserPageContentProps {
+  user: {
+    id: string
+    name: string
+    email: string
+    role: string
+  }
+}
+
+export function UserPageContent({ user }: UserPageContentProps) {
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-bold">{user.name}</h1>
+      <p className="text-gray-600">{user.email}</p>
+      <span className="badge">{user.role}</span>
+    </div>
+  )
+}
+
+// app/users/[userId]/_components/UserPageContent.stories.tsx
+import type { Meta, StoryObj } from "@storybook/nextjs";
+import { UserPageContent } from "./UserPageContent";
+
+const meta: Meta<typeof UserPageContent> = {
+  title: "Pages/User/UserPageContent",
+  component: UserPageContent,
+};
+
+export default meta;
+type Story = StoryObj<typeof UserPageContent>;
+
+export const Default: Story = {
+  args: {
+    user: {
+      id: "1",
+      name: "John Doe",
+      email: "john@example.com",
+      role: "admin"
+    }
+  }
+};
+
+export const RegularUser: Story = {
+  args: {
+    user: {
+      id: "2",
+      name: "Jane Smith",
+      email: "jane@example.com",
+      role: "user"
+    }
+  }
+};
+```
+
+## Pattern: Complex Page with Multiple Data Sources
+
+```typescript
+// Page fetches multiple data sources
+// app/dashboard/[projectId]/page.tsx
+export default async function ProjectDashboard({ params }: PageProps) {
+  const { projectId } = await params
+
+  const [project, stats, team] = await Promise.all([
+    getProject(projectId),
+    getProjectStats(projectId),
+    getTeamMembers(projectId)
+  ])
+
+  // Pass all data to presentational component
+  return (
+    <ProjectDashboardContent
+      project={project}
+      stats={stats}
+      team={team}
+    />
+  )
+}
+
+// _components/ProjectDashboardContent.tsx - This gets the story
+export function ProjectDashboardContent({ project, stats, team }) {
+  return (
+    <div>
+      <ProjectHeader project={project} />
+      <StatsOverview stats={stats} />
+      <TeamList members={team} />
+    </div>
+  )
+}
+
+// _components/ProjectDashboardContent.stories.tsx
+export const WithFullTeam: Story = {
+  args: {
+    project: { id: "1", name: "Project Alpha" },
+    stats: { views: 1000, tasks: 50 },
+    team: [
+      { id: "1", name: "Alice", role: "Lead" },
+      { id: "2", name: "Bob", role: "Developer" }
+    ]
+  }
+};
+```
+
+## Pattern: Layout Components with Params
+
+```typescript
+// Layouts can also have params - same pattern applies
+// app/[locale]/dashboard/layout.tsx
+export default async function DashboardLayout({
+  children,
+  params
+}: LayoutProps) {
+  const { locale } = await params
+  const navigation = await getNavigation(locale)
+
+  return (
+    <DashboardLayoutContent
+      navigation={navigation}
+      locale={locale}
+    >
+      {children}
+    </DashboardLayoutContent>
+  )
+}
+
+// _components/DashboardLayoutContent.tsx - Gets story
+export function DashboardLayoutContent({ navigation, locale, children }) {
+  return (
+    <div className="dashboard-layout">
+      <DashboardNav items={navigation} locale={locale} />
+      <main>{children}</main>
+    </div>
+  )
+}
+```
+
+## Benefits of This Pattern
+
+1. **Testability**: Presentational components are pure and easy to test
+2. **Storybook Integration**: Components render in isolation without routing context
+3. **Reusability**: Extracted components can be used in multiple pages or contexts
+4. **Separation of Concerns**: Data fetching separate from presentation logic
+5. **Type Safety**: Clear prop interfaces for presentational components
+6. **Mock Data Control**: Stories have full control over component state and data
+
+## Examples
+
+<example>
+// ✅ Correct: Page delegates to presentational component
+// page.tsx
+export default async function ProductPage({ params }: PageProps) {
+  const { productId } = await params
+  const product = await getProduct(productId)
+  return <ProductPageContent product={product} />
+}
+
+// _components/ProductPageContent.tsx
+export function ProductPageContent({ product }: Props) {
+  return <div>{product.name}</div>
+}
+
+// _components/ProductPageContent.stories.tsx
+export const Default: Story = {
+  args: { product: { id: "1", name: "Test Product" } }
+}
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Trying to create story for page with async params
+// page.tsx
+export default async function ProductPage({ params }: PageProps) {
+  const { productId } = await params
+  const product = await getProduct(productId)
+  return <div>{product.name}</div>
+}
+
+// ❌ This won't work in Storybook - no routing context!
+// page.stories.tsx
+export const Default: Story = {
+  render: () => <ProductPage params={Promise.resolve({ productId: "1" })} />
+}
+</example>

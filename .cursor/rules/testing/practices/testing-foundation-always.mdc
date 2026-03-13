@@ -1,0 +1,292 @@
+---
+description: Testing foundation patterns for building test infrastructure progressively
+globs: "**/*.test.{ts,tsx}"
+alwaysApply: false
+---
+
+# Testing Foundation Patterns
+
+## Critical Rules
+
+- **Start Simple**: Begin with vanilla React Testing Library, add complexity only when needed
+- **Build Incrementally**: Create test utilities as requirements emerge, not preemptively
+- **Pattern Over Prescription**: Learn patterns that adapt to any project structure
+- **Progressive Enhancement**: Level 1 (RTL) → Level 2 (Single Provider) → Level 3 (Multiple Providers)
+- **Mock What You Use**: Create mocks for actual dependencies, not theoretical ones
+- **Composition Over Configuration**: Build flexible utilities that compose well
+- **Type Safety**: Maintain TypeScript support throughout test utilities
+
+## Building Test Infrastructure
+
+### Level 1: Basic Setup
+
+```typescript
+// Start with vanilla RTL - no custom utilities needed
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+test('component renders', () => {
+  render(<Button>Click me</Button>)
+  expect(screen.getByRole('button')).toBeInTheDocument()
+})
+```
+
+### Level 2: Single Provider Pattern
+
+```typescript
+// When you need ONE provider (Redux, Context, etc.)
+const renderWithProvider = (ui, { providerProps = {} } = {}) => {
+  return render(
+    <YourProvider {...providerProps}>
+      {ui}
+    </YourProvider>
+  )
+}
+```
+
+### Level 3: Multiple Providers Pattern
+
+```typescript
+// Build a flexible provider composer
+const AllTheProviders = ({ children, providers = {} }) => {
+  let content = children
+
+  // Add providers conditionally
+  if (providers.theme) {
+    content = <ThemeProvider>{content}</ThemeProvider>
+  }
+
+  if (providers.auth) {
+    content = <AuthProvider>{content}</AuthProvider>
+  }
+
+  if (providers.redux) {
+    content = <Provider store={providers.redux}>{content}</Provider>
+  }
+
+  return content
+}
+
+// Custom render with provider options
+const renderWithProviders = (ui, options = {}) => {
+  const { providers = {}, ...renderOptions } = options
+
+  return render(ui, {
+    wrapper: ({ children }) => (
+      <AllTheProviders providers={providers}>
+        {children}
+      </AllTheProviders>
+    ),
+    ...renderOptions
+  })
+}
+```
+
+## Mock Factory Patterns
+
+### Creating Domain-Agnostic Factories
+
+```typescript
+// Pattern for creating any entity mock
+const createMockEntity = (overrides = {}) => ({
+  id: 'test-id',
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+  ...overrides
+})
+
+// Extend for specific domains
+const createMockUser = (overrides = {}) =>
+  createMockEntity({
+    name: 'Test User',
+    email: 'test@example.com',
+    role: 'user',
+    ...overrides
+  })
+```
+
+### Navigation Mock Patterns
+
+```typescript
+// Flexible router mock builder
+const createRouterMock = (options = {}) => {
+  const router = {
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    prefetch: jest.fn(),
+    pathname: '/',
+    query: {},
+    ...options
+  }
+
+  return router
+}
+
+// Use in tests
+beforeEach(() => {
+  const mockRouter = createRouterMock({ pathname: '/users' })
+  (useRouter as jest.Mock).mockReturnValue(mockRouter)
+})
+```
+
+## API Mocking Patterns
+
+### Setting Up MSW Progressively
+
+```typescript
+// Step 1: Basic MSW setup
+import { setupServer } from 'msw/node'
+import { http, HttpResponse } from 'msw'
+
+const server = setupServer()
+
+beforeAll(() => server.listen())
+afterEach(() => server.resetHandlers())
+afterAll(() => server.close())
+
+// Step 2: Add handlers as needed
+const handlers = [
+  http.get('/api/users', () => {
+    return HttpResponse.json([
+      { id: 1, name: 'User 1' }
+    ])
+  })
+]
+
+server.use(...handlers)
+```
+
+### Handler Factory Pattern
+
+```typescript
+// Create reusable handler factories
+const createSuccessHandler = (endpoint, data) =>
+  http.get(endpoint, () => HttpResponse.json(data))
+
+const createErrorHandler = (endpoint, status = 500) =>
+  http.get(endpoint, () =>
+    HttpResponse.json({ error: 'Server error' }, { status })
+  )
+
+// Use in tests
+it('handles API error', async () => {
+  server.use(createErrorHandler('/api/users', 404))
+  // Test error handling
+})
+```
+
+## Context Testing Patterns
+
+### Generic Context Testing
+
+```typescript
+// Pattern for testing ANY context
+const TestContextWrapper = ({ children, value }) => (
+  <YourContext.Provider value={value}>
+    {children}
+  </YourContext.Provider>
+)
+
+// Hook testing pattern
+const { result } = renderHook(() => useYourContext(), {
+  wrapper: ({ children }) => (
+    <TestContextWrapper value={mockContextValue}>
+      {children}
+    </TestContextWrapper>
+  )
+})
+```
+
+## Form Testing Patterns
+
+### Progressive Form Testing
+
+```typescript
+// Level 1: Basic form interaction
+const user = userEvent.setup()
+render(<LoginForm />)
+await user.type(screen.getByLabelText(/email/i), 'test@example.com')
+await user.click(screen.getByRole('button', { name: /submit/i }))
+
+// Level 2: With validation testing
+const fillForm = async (formData) => {
+  const user = userEvent.setup()
+
+  for (const [label, value] of Object.entries(formData)) {
+    const input = screen.getByLabelText(new RegExp(label, 'i'))
+    await user.type(input, value)
+  }
+
+  return user
+}
+
+// Level 3: Reusable form test utilities
+const FormTestUtils = {
+  fillAndSubmit: async (formData) => {
+    const user = await fillForm(formData)
+    await user.click(screen.getByRole('button', { name: /submit/i }))
+    return user
+  },
+
+  expectErrors: (errorMessages) => {
+    errorMessages.forEach(msg => {
+      expect(screen.getByText(msg)).toBeInTheDocument()
+    })
+  }
+}
+```
+
+## Examples
+
+<example>
+// ✅ Good: Building utilities progressively
+// Start simple
+test('renders user name', () => {
+  render(<UserCard user={{ name: 'John' }} />)
+  expect(screen.getByText('John')).toBeInTheDocument()
+})
+
+// Add utilities as complexity grows
+const renderWithAuth = (ui, { user = null } = {}) => {
+  return render(
+    <AuthContext.Provider value={{ user }}>
+      {ui}
+    </AuthContext.Provider>
+  )
+}
+
+test('shows admin panel for admin users', () => {
+  renderWithAuth(<Dashboard />, {
+    user: { role: 'admin' }
+  })
+  expect(screen.getByText('Admin Panel')).toBeInTheDocument()
+})
+</example>
+
+<example type="invalid">
+// ❌ Bad: Over-engineering from the start
+// Creating complex utilities before they're needed
+const renderWithEverything = (ui, {
+  store,
+  theme,
+  locale,
+  auth,
+  apollo,
+  router,
+  ...options
+}) => {
+  // 50 lines of provider setup for a simple test
+}
+
+// Using overly specific utilities
+test('simple render', () => {
+  // Don't need all this for a basic test
+  renderWithEverything(<Button>Click</Button>, {
+    store: createStore(),
+    theme: createTheme(),
+    locale: 'en',
+    auth: { user: null }
+  })
+})
+</example>

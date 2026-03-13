@@ -1,0 +1,86 @@
+---
+description: Tailwind CSS v4 configuration and usage patterns with CSS-first approach
+globs: "**/*.tsx"
+alwaysApply: false
+---
+
+# Tailwind CSS v4
+
+## Core Changes
+
+- **CSS-first configuration**: Use `@theme` directive instead of `tailwind.config.js`
+- **CSS import syntax**: Use `@import "tailwindcss"` instead of `@tailwind` directives
+- **Native CSS layers**: Uses real CSS `@layer` instead of custom implementation
+- **Container queries**: Built-in support, no plugin needed
+- **CSS variables**: All design tokens available as `--color-*`, `--font-*`, `--spacing-*`
+
+## Essential Setup
+
+```css
+/* app/globals.css */
+@import "tailwindcss";
+
+@theme {
+  --color-primary: oklch(0.47 0.22 264.8);
+  --color-secondary: oklch(0.91 0.05 106.75);
+  --font-heading: "Inter", sans-serif;
+}
+```
+
+## New Features
+
+- **Container queries**: `@container`, `@sm:`, `@md:`, `@lg:`, `@xl:`, `@max-md:`
+- **Dynamic spacing**: Any multiple works (e.g., `mt-21`, `px-37`)
+- **Composable variants**: Chain variants (`group-has-data-selected:opacity-100`)
+- **New variants**: `starting` for transitions, `not-*` for `:not()` pseudo-class
+
+## Usage Rules
+
+- **MANDATORY**: Use Tailwind only via `className` attribute
+- **FORBIDDEN**: CSS modules with `@apply` are not allowed
+- **FORBIDDEN**: External CSS files with Tailwind utilities
+
+```tsx
+// ✅ Correct: className only
+const Button = () => (
+  <button className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90">
+    Click me
+  </button>
+)
+
+// ❌ Wrong: CSS modules with @apply
+// Never use Button.module.css with @apply
+```
+
+## Container Queries
+
+```tsx
+// Responsive components with container queries
+const Card = ({ children }: { children: React.ReactNode }) => (
+  <div className="@container bg-white shadow-sm rounded border p-6">
+    <div className="@sm:flex @sm:gap-4 @sm:items-center">
+      {children}
+    </div>
+  </div>
+)
+
+const ItemGrid = ({ items }: { items: any[] }) => (
+  <div className="@container">
+    <div className="grid @sm:grid-cols-2 @lg:grid-cols-3 @xl:grid-cols-4 gap-4">
+      {items.map(item => (
+        <div key={item.id} className="border rounded p-4">
+          {/* Item content */}
+        </div>
+      ))}
+    </div>
+  </div>
+)
+```
+
+## Legacy Support
+
+```css
+/* Gradual migration support */
+@import "tailwindcss";
+@config "./tailwind.config.mjs";
+```

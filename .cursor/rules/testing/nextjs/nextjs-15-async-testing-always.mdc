@@ -1,0 +1,354 @@
+---
+description: Next.js 15 async params and request API testing patterns
+globs: "**/*.test.{ts,tsx}"
+alwaysApply: false
+---
+
+# Next.js 15 Async Testing Patterns
+
+## Critical Rules
+
+- **Extract presentational components**: Never test page components with async params directly - extract to testable components
+- **Test presentational components**: Unit test the components that receive resolved data as props
+- **Integration test data flow**: Test the full flow from page → data fetching → rendering
+- **Mock async runtime APIs**: Mock `cookies()`, `headers()`, `draftMode()` as async functions
+- **Follow extraction pattern**: Page fetches data → presentational component renders → test the presentational component
+
+## Why Not Test Pages Directly?
+
+Next.js 15 pages receive `params` as `Promise<{...}>`:
+
+```typescript
+// This is hard to test directly:
+export default async function UserPage({
+  params
+}: {
+  params: Promise<{ userId: string }>
+}) {
+  const { userId } = await params  // Async params
+  const user = await getUser(userId)
+  return <div>{user.name}</div>
+}
+```
+
+**Problems:**
+- Pages are async server components
+- `params` is a Promise from Next.js runtime
+- Can't render server components in RTL
+- Hard to mock Next.js internal Promise resolution
+
+## Pattern: Extract and Test Presentational Components
+
+### Step 1: Extract Presentational Component
+
+```typescript
+// app/users/[userId]/page.tsx - Thin page, no direct test
+export default async function UserPage({ params }: PageProps) {
+  const { userId } = await params
+  const user = await getUser(userId)
+
+  // Delegate to testable component
+  return <UserPageContent user={user} />
+}
+
+// app/users/[userId]/_components/UserPageContent.tsx
+export interface UserPageContentProps {
+  user: {
+    id: string
+    name: string
+    email: string
+  }
+}
+
+export function UserPageContent({ user }: UserPageContentProps) {
+  return (
+    <div className="user-page">
+      <h1>{user.name}</h1>
+      <p>{user.email}</p>
+    </div>
+  )
+}
+```
+
+### Step 2: Test the Presentational Component
+
+```typescript
+// app/users/[userId]/_components/UserPageContent.test.tsx
+import { render, screen } from '@testing-library/react'
+import { UserPageContent } from './UserPageContent'
+
+describe('UserPageContent', () => {
+  it('should display user information', () => {
+    const mockUser = {
+      id: '1',
+      name: 'John Doe',
+      email: 'john@example.com'
+    }
+
+    render(<UserPageContent user={mockUser} />)
+
+    expect(screen.getByRole('heading', { name: 'John Doe' })).toBeInTheDocument()
+    expect(screen.getByText('john@example.com')).toBeInTheDocument()
+  })
+
+  it('should handle missing user data', () => {
+    const mockUser = {
+      id: '1',
+      name: '',
+      email: ''
+    }
+
+    render(<UserPageContent user={mockUser} />)
+
+    expect(screen.getByRole('heading')).toHaveTextContent('')
+  })
+})
+```
+
+## Pattern: Testing with Multiple Async Params
+
+```typescript
+// app/[locale]/products/[categoryId]/items/[itemId]/page.tsx
+export default async function ItemPage({ params, searchParams }: PageProps) {
+  // Next.js 15: Both are async
+  const { locale, categoryId, itemId } = await params
+  const search = await searchParams
+
+  const [item, category] = await Promise.all([
+    getItem(itemId),
+    getCategory(categoryId)
+  ])
+
+  return (
+    <ItemPageContent
+      item={item}
+      category={category}
+      locale={locale}
+      searchQuery={search.q}
+    />
+  )
+}
+
+// _components/ItemPageContent.tsx
+export function ItemPageContent({ item, category, locale, searchQuery }) {
+  return (
+    <div>
+      <CategoryBreadcrumb category={category} locale={locale} />
+      <ItemDetails item={item} searchQuery={searchQuery} />
+    </div>
+  )
+}
+
+// _components/ItemPageContent.test.tsx
+describe('ItemPageContent', () => {
+  it('should display item with category context', () => {
+    render(
+      <ItemPageContent
+        item={{ id: '1', name: 'Widget' }}
+        category={{ id: 'cat-1', name: 'Electronics' }}
+        locale="en"
+        searchQuery="widget"
+      />
+    )
+
+    expect(screen.getByText('Electronics')).toBeInTheDocument()
+    expect(screen.getByText('Widget')).toBeInTheDocument()
+  })
+})
+```
+
+## Pattern: Testing Client Components with useParams (Still Synchronous)
+
+```typescript
+// Client components still use synchronous useParams
+'use client'
+
+import { useParams } from 'next/navigation'
+
+export function ClientComponent() {
+  const params = useParams() // Still synchronous in client components!
+  const { userId } = params as { userId: string }
+
+  return <div>User: {userId}</div>
+}
+
+// ClientComponent.test.tsx
+jest.mock('next/navigation', () => ({
+  useParams: jest.fn()
+}))
+
+describe('ClientComponent', () => {
+  it('should use params from useParams hook', () => {
+    (useParams as jest.Mock).mockReturnValue({ userId: '123' })
+
+    render(<ClientComponent />)
+
+    expect(screen.getByText('User: 123')).toBeInTheDocument()
+  })
+})
+```
+
+## Pattern: Testing Async Runtime APIs
+
+```typescript
+// Server component using async runtime APIs
+import { cookies, headers, draftMode } from 'next/headers'
+
+export async function ServerComponent() {
+  const cookieStore = await cookies()
+  const headersList = await headers()
+  const { isEnabled } = await draftMode()
+
+  const token = cookieStore.get('session')
+  const userAgent = headersList.get('user-agent')
+
+  return (
+    <ComponentContent
+      hasSession={!!token}
+      userAgent={userAgent}
+      isDraftMode={isEnabled}
+    />
+  )
+}
+
+// Extract to testable component
+export function ComponentContent({ hasSession, userAgent, isDraftMode }) {
+  return (
+    <div>
+      {hasSession && <p>Logged in</p>}
+      {isDraftMode && <p>Draft mode active</p>}
+      <p>Browser: {userAgent}</p>
+    </div>
+  )
+}
+
+// Test the extracted component
+describe('ComponentContent', () => {
+  it('should show logged in state', () => {
+    render(
+      <ComponentContent
+        hasSession={true}
+        userAgent="Mozilla/5.0"
+        isDraftMode={false}
+      />
+    )
+
+    expect(screen.getByText('Logged in')).toBeInTheDocument()
+    expect(screen.getByText(/Browser: Mozilla/)).toBeInTheDocument()
+  })
+})
+```
+
+## Integration Testing Pattern
+
+For testing the full data flow (page → fetch → render), use integration tests:
+
+```typescript
+// app/users/[userId]/page.integration.test.ts
+import { getUser } from '@/lib/api'
+
+// Mock the API layer
+jest.mock('@/lib/api')
+
+describe('User Page Integration', () => {
+  it('should fetch and display user data', async () => {
+    const mockUser = {
+      id: '123',
+      name: 'John Doe',
+      email: 'john@example.com'
+    }
+
+    (getUser as jest.Mock).mockResolvedValue(mockUser)
+
+    // Test the data fetching logic directly
+    const user = await getUser('123')
+
+    expect(user).toEqual(mockUser)
+    expect(getUser).toHaveBeenCalledWith('123')
+  })
+
+  it('should handle user not found', async () => {
+    (getUser as jest.Mock).mockRejectedValue(new Error('User not found'))
+
+    await expect(getUser('invalid-id')).rejects.toThrow('User not found')
+  })
+})
+```
+
+## Examples
+
+<example>
+// ✅ Correct: Extract and test presentational components
+// page.tsx - Async data fetching, no test
+export default async function DashboardPage({ params }: PageProps) {
+  const { projectId } = await params
+  const data = await getDashboardData(projectId)
+  return <DashboardContent data={data} />
+}
+
+// DashboardContent.tsx - Presentational, gets test
+export function DashboardContent({ data }) {
+  return <div>{data.title}</div>
+}
+
+// DashboardContent.test.tsx
+describe('DashboardContent', () => {
+  it('should render dashboard data', () => {
+    render(<DashboardContent data={{ title: 'My Dashboard' }} />)
+    expect(screen.getByText('My Dashboard')).toBeInTheDocument()
+  })
+})
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Trying to test page component directly
+describe('DashboardPage', () => {
+  it('should render page', async () => {
+    // This won't work - can't render async server components in RTL
+    render(
+      <DashboardPage
+        params={Promise.resolve({ projectId: '1' })}
+      />
+    )
+  })
+})
+
+// ❌ Wrong: Testing implementation details
+it('should await params correctly', async () => {
+  // Don't test how Next.js resolves params
+  const params = await props.params
+  expect(params.userId).toBe('123')
+})
+</example>
+
+## Best Practices
+
+1. **Always extract presentational components** from pages/layouts with async params
+2. **Test presentational components with mock data** - full control over scenarios
+3. **Use integration tests for data fetching** - test API layer separately
+4. **Don't try to render server components** in React Testing Library
+5. **Client components use synchronous useParams** - mock normally with jest
+6. **Focus on user-visible behavior** - not Next.js internal mechanics
+
+## Migration from Next.js 14
+
+```typescript
+// Next.js 14 - params were synchronous
+export default function Page({ params }: { params: { id: string } }) {
+  const { id } = params  // Direct access
+  // Could theoretically test this (though still not recommended)
+}
+
+// Next.js 15 - params are async
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params  // Must await
+  // Cannot test in RTL - extract presentational component instead
+}
+
+// ✅ Extract pattern works for both versions
+export default async function Page({ params }: PageProps) {
+  const { id } = await params
+  const data = await getData(id)
+  return <PageContent data={data} />  // Test this!
+}
+```

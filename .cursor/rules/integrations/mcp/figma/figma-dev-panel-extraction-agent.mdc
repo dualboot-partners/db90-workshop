@@ -1,0 +1,84 @@
+---
+description: Figma Dev Panel code extraction patterns for component implementation
+globs:
+alwaysApply: false
+---
+
+# Figma Dev Panel Extraction - 100% Accuracy
+
+## Critical Rules
+
+- **USE FIGMA DEV PANEL ONLY**: Never estimate colors visually - always use dev mode inspection
+- **EXTRACT EXACT HEX VALUES**: Copy exact hex codes from Figma dev panel (e.g., #004EEB)
+- **VERIFY TOKEN LABELS**: Match Figma token names exactly (Foundations/Primary/100)
+- **VISUAL VERIFICATION MANDATORY**: Final component MUST look identical to Figma design
+- **NO APPROXIMATIONS**: "Close enough" is NOT acceptable - must be pixel-perfect
+- **USE DIRECT HEX**: If CSS variables fail, use exact hex colors directly in style attributes
+- **ITERATIVE REFINEMENT**: If colors don't match visually, re-extract from Figma dev panel
+
+## Figma Dev Panel Workflow
+
+### Step 1: Access Figma Dev Mode
+
+- Open Figma URL with `&m=dev` parameter
+- Click on component elements to inspect
+- Use dev panel (right sidebar) for exact specifications
+
+### Step 2: Extract Exact Values
+
+- **Colors**: Copy exact hex values (e.g., #004EEB)
+- **Token Names**: Note exact Figma labels (Foundations/Primary/100)
+- **Measurements**: Use pixel values shown in dev panel
+- **Border/Radius**: Extract exact border width and radius values
+
+### Step 3: Map to Design Tokens
+
+- Foundations/Primary/100 → `--color-ds-primary-100: #004EEB;`
+- Use EXACT hex value, not approximations
+- Maintain 1:1 token name mapping
+
+### Step 4: Implement Component
+
+- Use CSS variables first: `var(--color-ds-primary-100)`
+- If variables don't work: Use direct hex: `#004EEB`
+- Always prioritize visual accuracy over code elegance
+
+### Step 5: Visual Verification
+
+- Compare component with Figma design side-by-side
+- Colors must match exactly (not "similar")
+- If mismatch, return to Step 2 and re-extract
+
+## Examples
+
+<example>
+// ✅ Correct: Exact Figma dev panel extraction
+// Figma dev panel shows: Foundations/Primary/100 = #004EEB
+
+// Step 1: Extract exact value
+const figmaColor = "#004EEB"; // EXACT from dev panel
+
+// Step 2: Implement directly if CSS vars don't work
+<div style={{ backgroundColor: "#004EEB" }}>
+  {/* Guaranteed exact match with Figma */}
+</div>
+
+// Step 3: Update CSS variables for future use
+// --color-ds-primary-100: #004EEB; /* EXACT from Figma dev panel */
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Using visual estimates or assumptions
+// Figma shows bright blue but using approximation
+<div style={{ backgroundColor: "#0066cc" }}>
+  {/* Estimated blue - NOT exact Figma color! */}
+</div>
+
+// ❌ Wrong: Using CSS variable that resolves to wrong color
+<div style={{ backgroundColor: "var(--color-ds-primary-300)" }}>
+  {/* CSS var = #00359e but Figma shows #004EEB - MISMATCH! */}
+</div>
+
+// ❌ Wrong: "Close enough" mentality
+// "It's blue, so it's good enough" - NOT acceptable for design systems
+</example>

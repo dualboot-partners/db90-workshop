@@ -1,0 +1,30 @@
+---
+description: Next.js App Router enforcement preventing Pages Router usage
+globs:
+alwaysApply: false
+---
+
+# Next.js App Router Only
+
+## Critical Rules
+
+- This project uses Next.js App Router never suggest using the pages router or provide code using the pages router
+
+## Examples
+
+<example>
+// ✅ Correct: App Router structure
+app/
+  page.tsx
+  layout.tsx
+  [locale]/
+    page.tsx
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Pages Router structure
+pages/
+  index.tsx
+  _app.tsx
+  api/
+</example>

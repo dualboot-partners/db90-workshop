@@ -1,0 +1,68 @@
+---
+description: Custom Link component usage for i18n-aware routing in Next.js applications
+globs: "**/*.tsx"
+alwaysApply: false
+---
+
+# Custom Link Component Usage
+
+## Critical Rules
+
+- **NEVER** import Link directly from `next/link`
+- **ALWAYS** use the custom Link component from `@/components/shared`
+- Import syntax: `import { Link } from '@/components/shared'`
+- The custom Link component automatically handles i18n locale routing
+- Use `import NextLink from 'next/link'` ONLY inside the custom Link component itself
+- Replace all existing `import Link from 'next/link'` with the custom Link import
+- The custom Link component works identically to Next.js Link but adds locale awareness
+
+## Examples
+
+<example>
+// ✅ Correct: Use custom Link component
+import { Link } from '@/components/shared';
+
+export default function Navigation() {
+  return (
+    <nav>
+      <Link href="/about">About</Link>
+      <Link href="/contact">Contact</Link>
+    </nav>
+  );
+}
+
+// ✅ Correct: Custom Link with all props
+import { Link } from '@/components/shared';
+
+export default function Footer() {
+  return (
+    <Link
+      href="/privacy"
+      className="text-blue-500 hover:underline"
+      target="_blank"
+    >
+      Privacy Policy
+    </Link>
+  );
+}
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Direct Next.js Link import
+import Link from 'next/link';
+
+export default function BadNavigation() {
+  return (
+    <Link href="/about">About</Link>
+  );
+}
+
+// ❌ Wrong: Next.js Link with next/link import
+import NextLink from 'next/link';
+
+export default function AlsoBad() {
+  return (
+    <NextLink href="/contact">Contact</NextLink>
+  );
+}
+</example>

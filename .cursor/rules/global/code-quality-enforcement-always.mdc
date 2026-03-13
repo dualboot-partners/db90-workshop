@@ -1,0 +1,12 @@
+---
+description: Meta-rule for code quality enforcement — always active
+globs:
+alwaysApply: true
+---
+
+# Code Quality Enforcement
+
+Before writing any code:
+- Fetch and apply all relevant agent-requestable rules for the technology being used
+- Never use `any` or `as any` without explicit justification — use `unknown` and narrow with type guards
+- Check `@/components/shared` for existing components before building new UI (Button, Badge, Text, Loading, EmptyState, ErrorCard, etc.)

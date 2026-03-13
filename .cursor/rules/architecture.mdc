@@ -1,0 +1,99 @@
+---
+description: High-level structural constraints and architectural patterns. Violations are expensive — enforce before writing code.
+alwaysApply: true
+---
+
+# Architecture — Structural Constraints & Patterns
+
+These rules define the structural shape of the codebase. Always apply them when generating, modifying, or reviewing code. Architectural violations are the most expensive category of technical debt — catch them here, not in review.
+
+---
+
+## Patterns
+
+The following architectural patterns are in use. Understand and follow them:
+
+- **Service Layer**: All Prisma/DB calls live exclusively in `services/<entity>Service.ts`. No direct Prisma usage outside of services. Services throw user-friendly errors that actions/components can surface.
+- **Server Action Pattern**: All data mutations go through `server-actions/` using `next-safe-action` with Zod validation schemas. No raw API routes (`app/api/`) are used.
+- **Page → Presentational Component**: Every `page.tsx` is a thin async server component that (1) awaits `params`, (2) calls `initTranslations(locale)`, (3) calls a service function, then (4) delegates all rendering to a co-located `_components/<Feature>Content.tsx` presentational component. The `*Content.tsx` component is what gets Storybook stories and unit tests.
+- **React Context for Client State**: The only global client state mechanism is the React Context API. New client-side state should be added to an existing context or a new focused context in `context/`. No external state libraries (Redux, Zustand, TanStack Query) are in use.
+- **Typed Route Constants**: All internal navigation paths are defined in `routes/appRoutes.ts` as functions (e.g. `checkoutPath()`, `orderConfirmationPath(orderId)`). Never hardcode URL strings in components or services.
+
+---
+
+## Boundaries
+
+Layer rules that must not be crossed:
+
+- **Services** (`services/`): Call Prisma directly. No HTTP primitives, no Next.js imports, no React. Must throw descriptive errors. All service functions must have explicit JSDoc comments and return types.
+- **Server Actions** (`server-actions/`): Validate input with Zod via `next-safe-action`. Call services — never call Prisma directly. Return `ActionResponse<T>`. Never contain business logic beyond orchestrating the service call.
+- **Page Components** (`app/[locale]/**/page.tsx`): Await `params` and `searchParams`. Call `initTranslations`. Call services. Pass resolved data as props to `*Content.tsx`. No JSX beyond rendering the `*Content.tsx` component.
+- **Presentational Components** (`_components/*Content.tsx`): Receive all data as props. No direct service calls. No server actions called directly — mutations are triggered via child components that use hooks/actions.
+- **UI Components** (`components/shared/`): Pure presentational. No data fetching. No business logic. Receive everything via props. Side effects (mutations, navigation) are communicated via callback props (`onSubmit`, `onChange`, etc.).
+- **Context Providers** (`context/`): Manage client-side state only. May call server actions for mutations. Must not import services directly.
+
+---
+
+## File Organization
+
+```
+db90-workshop-playground/
+├── app/                        # Next.js App Router entry points
+│   ├── layout.tsx              # Root layout (fonts, providers, toaster)
+│   ├── page.tsx                # Redirects to default locale
+│   └── [locale]/
+│       ├── layout.tsx          # Locale layout (TranslationsProvider, Header, Sidebar)
+│       ├── page.tsx            # Thin page — fetches data, renders *Content
+│       ├── _components/        # Presentational components for THIS route
+│       │   └── *Content.tsx    # ← Always extract to here; gets stories + tests
+│       └── <feature>/
+│           ├── page.tsx
+│           ├── loading.tsx
+│           ├── error.tsx
+│           └── _components/
+│               └── <Feature>Content.tsx
+├── components/
+│   └── shared/                 # Design system — barrel exported from index.ts
+├── context/                    # React Context providers (client state only)
+├── db/
+│   └── prisma.ts               # Singleton Prisma client — import ONLY from services/
+├── locales/
+│   ├── en/common.json
+│   └── es/common.json
+├── prisma/
+│   ├── schema.prisma
+│   └── seed.ts
+├── routes/
+│   ├── appRoutes.ts            # Internal navigation path builders
+│   ├── apiRoutes.ts            # Placeholder (no API routes yet)
+│   └── externalRoutes.ts      # External URLs
+├── server-actions/             # next-safe-action server actions (mutations only)
+├── services/                   # All Prisma calls — one file per domain entity
+├── styles/
+│   └── globals.css             # Tailwind v4 @theme tokens — single source of truth
+├── types/                      # Shared TypeScript types used across boundaries
+└── utils/                      # Pure utility functions (no React, no Prisma)
+```
+
+Additional placement rules:
+- Test files (`.test.tsx`) must be co-located next to their source file — never in `__tests__/` folders.
+- Story files (`.stories.tsx`) must be co-located next to their component file.
+- Shared utility functions go in `utils/` — never duplicate helpers between features.
+- Types shared across two or more modules go in `types/` — never re-declare the same shape in multiple files.
+- New design system components belong in `components/shared/` and must be barrel-exported from `components/shared/index.ts`.
+
+---
+
+## Anti-patterns
+
+Explicitly banned approaches. Do not generate code that exhibits these:
+
+- **Direct Prisma usage outside `services/`**: Never import `prisma` in pages, server actions, components, or context. All DB access must go through a service function.
+- **Hardcoded URL strings**: Never write `"/checkout"` or `"/admin/orders"` in component or service code. Always use the route builder functions from `routes/appRoutes.ts`.
+- **`any` type**: Use `unknown` and narrow with type guards, or define a proper interface. The only allowed `any` is in `utils/memoize.ts` (with explicit ESLint disable comment).
+- **Business logic in server actions**: Server actions validate input (Zod) and call a service — nothing more. All domain rules live in services.
+- **Data fetching in client components**: Client components must not call services or fetch data. Pass data as props from the server component, or read from context for client-managed state.
+- **API routes for mutations**: Use server actions (`server-actions/`) instead of `app/api/` route handlers.
+- **Direct `next/link` imports**: Always use the custom `Link` from `@/components/shared` which handles i18n locale routing.
+- **Inline translation strings**: No hardcoded user-facing text in components. All strings must use the `t()` function with a camelCase key defined in `locales/*/common.json`.
+- **Prop drilling beyond 2 levels**: Introduce a context or pass data to a higher-level presentational component instead.

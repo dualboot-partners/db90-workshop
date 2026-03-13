@@ -1,0 +1,103 @@
+---
+description: Next.js internationalization best practices with camelCase translation keys
+globs: "**/*.tsx"
+alwaysApply: false
+---
+
+# Next.js Internationalization (i18n) Best Practices
+
+## Critical Rules
+
+- **NEVER** use hardcoded text strings in components - always use translation keys
+- **ALWAYS** use camelCase format for translation keys (e.g., `brandName`, `pageIntro`, `checkRepository`)
+- **FORBIDDEN**: snake_case, kebab-case, or PascalCase for translation keys
+- Use `useTranslation` hook from react-i18next in client components
+- Use `initTranslations` helper in server components for locale-aware content
+- Place all user-facing text in locale JSON files under `/locales/{locale}/common.json`
+- **MANDATORY TranslationsProvider**: Server components using translations MUST wrap content with TranslationsProvider
+- Client components using `useTranslation` MUST be wrapped by TranslationsProvider (either directly or via parent)
+- Use descriptive, meaningful key names that explain the content purpose
+- Group related keys logically (e.g., `buttonSubmit`, `buttonCancel`, `buttonSave`)
+- Always provide translations for ALL supported locales in the project
+- Use the `t()` function consistently: `{t("keyName")}` in JSX, `t("keyName")` in functions
+
+## Examples
+
+<example>
+// ✅ Correct: Using translations with camelCase keys
+const Header = () => {
+  const { t } = useTranslation();
+
+  return (
+    <header>
+      <h1>{t("brandName")}</h1>
+      <nav>
+        <Link href="/about">{t("navigationAbout")}</Link>
+        <Link href="/contact">{t("navigationContact")}</Link>
+      </nav>
+    </header>
+  );
+};
+
+// ✅ Correct: Server component with TranslationsProvider wrapper
+const LoginPage = async () => {
+  const { resources, t } = await initTranslations(i18nConfig.defaultLocale);
+
+  return (
+    <TranslationsProvider
+      locale={i18nConfig.defaultLocale}
+      namespaces={["common"]}
+      resources={resources as Record<string, Record<string, Record<string, unknown>>>}
+    >
+      <div>
+        <h1>{t("signInTitle")}</h1>
+        <p>{t("signInSubtitle")}</p>
+        <ClientFormComponent />
+      </div>
+    </TranslationsProvider>
+  );
+};
+
+// ✅ Correct: Client component using useTranslation hook
+const ClientFormComponent = () => {
+  const { t } = useTranslation();
+  return <button>{t("signInButton")}</button>;
+};
+
+// ✅ Correct: Locale JSON structure
+{
+  "brandName": "My Application",
+  "welcomeMessage": "Welcome to our platform",
+  "pageDescription": "Get started with your journey",
+  "buttonSubmit": "Submit Form",
+  "buttonCancel": "Cancel Action",
+  "errorMessageRequired": "This field is required"
+}
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Hardcoded text strings
+const Header = () => {
+  return (
+    <header>
+      <h1>My Application</h1>
+      <p>Welcome to our platform</p>
+    </header>
+  );
+};
+
+// ❌ Wrong: Non-camelCase translation keys
+{
+  "brand_name": "My Application", // snake_case
+  "brand-name": "My Application", // kebab-case
+  "BrandName": "My Application", // PascalCase
+  "BRAND_NAME": "My Application" // SCREAMING_SNAKE_CASE
+}
+
+// ❌ Wrong: Generic or unclear key names
+{
+  "text1": "Some content",
+  "label": "Submit",
+  "msg": "Error occurred"
+}
+</example>

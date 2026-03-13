@@ -1,0 +1,85 @@
+---
+description: Figma layout and positioning patterns for precise component placement
+globs:
+alwaysApply: false
+---
+
+# Figma Layout & Positioning - 100% Accuracy
+
+## Critical Rules
+
+- **EXTRACT EXACT LAYOUT**: Copy layout CSS directly from Figma dev panel (display, width, align-items, gap)
+- **FIXED VS RESPONSIVE**: If Figma shows fixed width (182px), use `w-[182px]` NOT `w-full` but often horizontal growth is determined by the text or element inside the container
+- **POSITIONING ACCURACY**: Match element positioning exactly - horizontal vs vertical layouts
+- **FLEXBOX MAPPING**: Figma flex properties map 1:1 to Tailwind classes
+- **GAP MEASUREMENTS**: Use exact gap values from Figma dev panel (gap: 12px = gap-ds-12)
+- **ELEMENT ORDER**: Follow exact element order shown in Figma design
+- **NO CREATIVE LAYOUTS**: Never add layout patterns not shown in Figma design
+
+## Figma Dev Panel Layout Extraction
+
+### CSS to Tailwind Mapping
+
+- **Figma**: `display: flex;` → **Tailwind**: `flex`
+- **Figma**: `align-items: center;` → **Tailwind**: `items-center`
+- **Figma**: `width: 182px;` → **Tailwind**: `w-[182px]` (exact fixed width)
+- **Figma**: `gap: var(--12px, 12px);` → **Tailwind**: `gap-ds-12`
+- **Figma**: `justify-content: space-between;` → **Tailwind**: `justify-between`
+
+### Common Layout Patterns
+
+- **Horizontal with gap**: `flex items-center gap-ds-12`
+- **Fixed dimensions**: `w-[182px] h-[21px]` (exact Figma values)
+- **Flex child sizing**: Use `flex-1` for elements that should grow
+- **Text positioning**: Use `shrink-0` for text that shouldn't compress
+
+## Examples
+
+<example>
+// ✅ Correct: Exact Figma layout reproduction
+// Figma dev panel shows: display: flex; width: 182px; align-items: center; gap: var(--12px, 12px);
+
+const ProgressBar = () => (
+  <div className="flex items-center w-[182px] gap-ds-12">
+    <div className="flex-1 h-ds-8 rounded-ds-8" style={{ backgroundColor: "#f5f5f5" }}>
+      {/* Progress fill */}
+      <div className="h-full rounded-ds-8" style={{ width: "50%", backgroundColor: "#004EEB" }} />
+    </div>
+    <span className="text-sm shrink-0">50%</span>
+  </div>
+)
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Not following Figma layout specs
+// Figma shows horizontal layout but implementing vertical
+const ProgressBar = () => (
+  <div className="w-full space-y-ds-8">
+    <div className="flex justify-between">
+      <span>Label</span>
+      <span>50%</span> {/* Should be on the right in horizontal layout */}
+    </div>
+    <div className="w-full h-ds-8"> {/* Should be fixed 182px width */}
+      {/* Progress bar */}
+    </div>
+  </div>
+)
+
+// ❌ Wrong: Using responsive width when Figma shows fixed width
+// Figma: width: 182px
+<div className="w-full"> {/* Should be w-[182px] */}
+
+// ❌ Wrong: Wrong gap value
+// Figma: gap: var(--12px, 12px)
+<div className="gap-4"> {/* Should be gap-ds-12 */}
+</example>
+
+## Layout Verification Checklist
+
+- [ ] Container width matches Figma exactly (fixed vs responsive)
+- [ ] Flex direction matches Figma (row vs column)
+- [ ] Element positioning matches Figma (left vs right vs center)
+- [ ] Gap/spacing values extracted from Figma dev panel
+- [ ] Text positioning follows Figma design exactly
+- [ ] No added layout patterns not shown in Figma
+- [ ] Visual verification: side-by-side comparison with Figma

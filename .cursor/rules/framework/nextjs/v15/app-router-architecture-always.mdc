@@ -1,0 +1,315 @@
+---
+description: Next.js 15 App Router architecture patterns with async request APIs
+globs: "app/**/*.{tsx,ts}"
+alwaysApply: false
+---
+
+# Next.js 15 App Router Architecture Patterns
+
+## Critical Rules
+
+### Async Request APIs (Next.js 15+)
+- **Always await params and searchParams**: In Next.js 15, `params` and `searchParams` are promises that must be awaited
+- **Await runtime APIs**: `cookies()`, `headers()`, and `draftMode()` must be awaited
+- **Update TypeScript types accordingly**: Props interfaces remain the same, but usage requires await
+
+### Route Organization & Structure
+- **Use route groups for logical organization**: Group related routes with `(groupName)` syntax for better organization
+- **Maintain consistent dynamic segment patterns**: Use descriptive parameter names that match domain entities
+- **Implement proper layout hierarchy**: Each route group should have its own layout for shared UI components
+- **Follow i18n routing conventions**: Prefix routes with `[locale]` for internationalization when needed
+- **Use parallel routes for complex UIs**: Implement `@slot` syntax for independent route rendering and modal patterns
+
+### Server vs Client Component Boundaries
+- **Default to Server Components**: Use Server Components unless client interactivity is explicitly required
+- **Mark client boundaries explicitly**: Add `'use client'` only at the component that needs client-side features
+- **Separate data fetching logic**: Keep data fetching in Server Components, pass data down to Client Components
+- **Avoid client/server mixing**: Never import Server Components into Client Components
+- **Use proper TypeScript patterns**: Define separate prop interfaces for server and client components
+
+### Dynamic Route Implementation
+- **Validate route parameters**: Always validate params using proper TypeScript types and runtime checks after awaiting
+- **Handle missing parameters gracefully**: Implement proper error boundaries for invalid or missing routes
+- **Use generateStaticParams strategically**: Pre-generate critical routes for performance optimization
+- **Implement proper metadata generation**: Use generateMetadata for SEO optimization and social sharing (must await params)
+- **Follow consistent naming**: Match parameter names to domain entities (userId, projectId, itemId)
+
+### Layout Composition Patterns
+- **Implement nested layouts correctly**: Each layout level should handle its specific UI concerns
+- **Use loading.tsx consistently**: Provide loading states for all async route segments
+- **Implement error.tsx boundaries**: Handle errors at appropriate route levels with user-friendly messages
+- **Share common layout logic**: Extract reusable layout patterns into shared components
+- **Handle conditional layouts**: Use route groups to vary layouts based on authentication or user roles
+
+### Data Fetching & Caching
+- **Leverage automatic request deduplication**: Use fetch() in Server Components for automatic caching
+- **Implement proper cache strategies**: Use appropriate cache directives for different data types and update frequencies
+- **Handle loading states**: Implement Suspense boundaries for better user experience
+- **Use streaming patterns**: Implement streaming for improved perceived performance on slow connections
+- **Coordinate parallel data fetching**: Fetch related data in parallel when possible to reduce waterfall requests
+
+## Examples
+
+<example>
+```tsx
+// ✅ Good: Proper App Router structure for Next.js 15
+
+// app/[locale]/(dashboard)/products/layout.tsx - Route group layout
+interface ProductsLayoutProps {
+  children: React.ReactNode
+  params: Promise<{ locale: string }>
+}
+
+const ProductsLayout = async ({ children, params }: ProductsLayoutProps) => {
+  // Next.js 15: Must await params
+  const { locale } = await params
+
+  // Server Component - can fetch data
+  const userPermissions = await getUserPermissions()
+
+  return (
+    <div className="products-layout">
+      <ProductsNavigation permissions={userPermissions} locale={locale} />
+      <main className="flex-1">{children}</main>
+    </div>
+  )
+}
+
+export default ProductsLayout
+
+// app/[locale]/(dashboard)/products/[categoryId]/items/[itemId]/page.tsx
+interface ItemPageProps {
+  params: Promise<{
+    locale: string
+    categoryId: string
+    itemId: string
+  }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+const ItemPage = async ({ params, searchParams }: ItemPageProps) => {
+  // Next.js 15: Must await params and searchParams
+  const { locale, categoryId, itemId } = await params
+  const search = await searchParams
+
+  // Validate parameters
+  if (!categoryId || !itemId) {
+    throw new Error('Missing required parameters')
+  }
+
+  // Parallel data fetching in Server Component
+  const [category, item, userPermissions] = await Promise.all([
+    getCategory(categoryId),
+    getItem(itemId),
+    getUserPermissions(categoryId)
+  ])
+
+  // Handle not found cases
+  if (!category) {
+    throw new Error('Category not found')
+  }
+
+  if (!item) {
+    throw new Error('Item not found')
+  }
+
+  return (
+    <div className="space-y-6">
+      <CategoryHeader category={category} />
+      <ItemDetails
+        item={item}
+        permissions={userPermissions}
+        locale={locale}
+      />
+    </div>
+  )
+}
+
+export default ItemPage
+
+// Client Component boundary for interactivity
+'use client'
+
+interface ItemDetailsProps {
+  item: Item
+  permissions: UserPermissions
+  locale: string
+}
+
+const ItemDetails = ({ item, permissions, locale }: ItemDetailsProps) => {
+  const [isEditing, setIsEditing] = useState(false)
+  const [optimisticItem, setOptimisticItem] = useState(item)
+
+  const handleEdit = useCallback(() => {
+    if (permissions.canEdit) {
+      setIsEditing(true)
+    }
+  }, [permissions.canEdit])
+
+  const handleSave = useCallback(async (updatedData: Partial<Item>) => {
+    // Optimistic update
+    setOptimisticItem(prev => ({ ...prev, ...updatedData }))
+
+    try {
+      await updateItem(item.id, updatedData)
+      setIsEditing(false)
+    } catch (error) {
+      // Revert optimistic update
+      setOptimisticItem(item)
+      throw error
+    }
+  }, [item])
+
+  return (
+    <div className="item-details">
+      {isEditing ? (
+        <ItemEditForm
+          item={optimisticItem}
+          onSave={handleSave}
+          onCancel={() => setIsEditing(false)}
+          locale={locale}
+        />
+      ) : (
+        <ItemView
+          item={optimisticItem}
+          permissions={permissions}
+          onEdit={handleEdit}
+        />
+      )}
+    </div>
+  )
+}
+
+// Proper metadata generation (Next.js 15: must await params)
+export async function generateMetadata({ params }: ItemPageProps): Promise<Metadata> {
+  // Next.js 15: Must await params
+  const { categoryId, itemId } = await params
+
+  const [category, item] = await Promise.all([
+    getCategory(categoryId),
+    getItem(itemId)
+  ])
+
+  if (!category || !item) {
+    return {
+      title: 'Not Found'
+    }
+  }
+
+  return {
+    title: `${item.name} - ${category.name}`,
+    description: item.description,
+    openGraph: {
+      title: `${item.name} - ${category.name}`,
+      description: item.description,
+      type: 'website'
+    }
+  }
+}
+
+// Using async runtime APIs in Next.js 15
+export async function ServerAction() {
+  // Next.js 15: Runtime APIs are now async
+  const cookieStore = await cookies()
+  const headersList = await headers()
+  const { isEnabled } = await draftMode()
+
+  const token = cookieStore.get('session')
+  const userAgent = headersList.get('user-agent')
+
+  // Use the values...
+}
+```
+</example>
+
+<example type="invalid">
+```tsx
+// ❌ Bad: Incorrect Next.js 15 patterns
+
+// Missing route group organization
+// app/[locale]/products/items/[id]/page.tsx - Too flat, no logical grouping
+
+// Next.js 15: Not awaiting params (WILL CRASH)
+const ItemPage = async ({ params }: ItemPageProps) => {
+  // ❌ WRONG: params is a Promise in Next.js 15
+  const { categoryId, itemId } = params
+
+  const item = await getItem(itemId) // Will fail - params not awaited
+  return <div>{item.name}</div>
+}
+
+// Client component doing data fetching
+'use client'
+const ItemPage = ({ params }: { params: { id: string } }) => {
+  const [item, setItem] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    // Bad: Client-side data fetching in main page component
+    fetch(`/api/items/${params.id}`)
+      .then(res => res.json())
+      .then(data => {
+        setItem(data)
+        setLoading(false)
+      })
+      .catch(error => {
+        console.error(error)
+        setLoading(false)
+      })
+  }, [params.id])
+
+  if (loading) return <div>Loading...</div>
+  return <div>{item?.name}</div>
+}
+
+// Server Component importing Client Component incorrectly
+const Layout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <div>
+      {/* Bad: Server Component trying to pass children to Client Component */}
+      <ClientSidebar>
+        {children}
+      </ClientSidebar>
+    </div>
+  )
+}
+
+// Missing parameter validation and error handling
+const ItemPage = async ({ params }: any) => {
+  // Bad: Using 'any' type and not awaiting params
+  const item = await getItem(params.itemId)
+  return <div>{item.name}</div> // Will crash if item is null
+}
+
+// Improper layout nesting - root layout handling domain-specific logic
+const RootLayout = async ({ children, params }: any) => {
+  // Bad: Root layout handling domain-specific concerns
+  const categoryPermissions = await getCategoryPermissions()
+
+  return (
+    <html>
+      <body>
+        <CategorySpecificNavigation permissions={categoryPermissions} />
+        {children}
+      </body>
+    </html>
+  )
+}
+
+// No metadata generation
+const ItemPage = async ({ params }: ItemPageProps) => {
+  const { itemId } = await params
+  // Missing generateMetadata function for SEO
+  const item = await getItem(itemId)
+  return <div>{item.name}</div>
+}
+
+// Next.js 15: Not awaiting runtime APIs (WILL CRASH)
+export async function ServerAction() {
+  // ❌ WRONG: Must await in Next.js 15
+  const cookieStore = cookies()
+  const headersList = headers()
+  const { isEnabled } = draftMode()
+}
+```
+</example>

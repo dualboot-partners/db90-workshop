@@ -1,0 +1,77 @@
+---
+description: Named component definition followed by default export pattern for React components
+globs: "**/*.tsx"
+alwaysApply: false
+---
+
+# React Component Export Pattern
+
+## Critical Rules
+
+- **ALWAYS** use named component definition followed by `export default`
+- **NEVER** use anonymous function with `export default` directly
+- Component names must match the file name (PascalCase)
+- Use descriptive, meaningful component names that reflect their purpose
+- This pattern improves debugging, error traces, and development experience
+- Named exports are also allowed, but only if the component is a named function component
+
+## Examples
+
+<example>
+// ✅ Correct: Named component with default export
+const Header = () => {
+  return (
+    <header>
+      <h1>My App</h1>
+    </header>
+  );
+};
+
+export default Header;
+
+// ✅ Correct: Named function component with default export
+function UserProfile({ user }: { user: User }) {
+  return (
+    <div>
+      <h2>{user.name}</h2>
+    </div>
+  );
+}
+
+export default UserProfile;
+
+// ✅ Correct: Complex component with named definition
+const FileUploadForm = ({ onSubmit }: FileUploadFormProps) => {
+  const [files, setFiles] = useState<File[]>([]);
+
+  return (
+    <form onSubmit={onSubmit}>
+      {/* Component content */}
+    </form>
+  );
+};
+
+export default FileUploadForm;
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Anonymous function with direct export
+export default function() {
+  return <div>Content</div>;
+}
+
+// ❌ Wrong: Anonymous arrow function with direct export
+export default () => {
+  return <div>Content</div>;
+}
+
+// ❌ Wrong: Anonymous component with props
+export default ({ user }: { user: User }) => {
+  return <div>{user.name}</div>;
+}
+
+// ❌ Wrong: Inline anonymous function
+export default function({ onSubmit }: FormProps) {
+  return <form onSubmit={onSubmit}></form>;
+}
+</example>

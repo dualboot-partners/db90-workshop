@@ -1,0 +1,210 @@
+---
+description: Comprehensive coverage strategy for agent-based testing
+globs:
+alwaysApply: false
+---
+
+# Coverage Strategy & Organization
+
+## Critical Rules
+
+- **Target 80%+ coverage**: All metrics (statements, branches, functions, lines) with 50% safety net
+- **Colocate tests**: Place test files next to source files following App Router structure
+- **Prioritize critical paths**: Business logic 90%+, shared components 85%+, UI polish 80%+
+- **Use systematic categorization**: Rendering → Interactions → API → Error handling → Edge cases
+- **Create domain factories**: Realistic mock data for each business domain
+- **Generate comprehensively**: Cover all props, states, interactions, and error scenarios
+
+## Coverage Targets by Component Type
+
+| Component Type | Target Coverage | Priority | Focus Areas |
+|----------------|-----------------|----------|-------------|
+| Business Logic | 95%+ | Critical | State management, calculations, workflows |
+| Context/Providers | 95%+ | Critical | State sync, error boundaries, integration |
+| Shared Components | 90%+ | High | All props, interactions, accessibility |
+| Page Components | 85%+ | High | Routing, data loading, user flows |
+| UI Components | 80%+ | Medium | Rendering, styling, basic interactions |
+
+## Test Organization Structure
+
+```typescript
+// App Router colocated structure
+app/[locale]/files/
+  page.tsx & page.test.tsx              // Page tests
+  FilesList.tsx & FilesList.test.tsx    // Component tests
+  [id]/page.tsx & page.test.tsx         // Nested route tests
+
+components/shared/
+  Button/Button.tsx & Button.test.tsx   // Shared component tests
+
+// Domain test utilities
+test-utils/domains/
+  files.ts      // File management factories
+  users.ts      // User management factories
+  jobs.ts       // Job management factories
+```
+
+## Systematic Test Generation Template
+
+```typescript
+describe('ComponentName', () => {
+  const user = userEvent.setup()
+  const defaultProps = createDefaultProps()
+
+  describe('Rendering & Props', () => {
+    it('should render all prop variations', () => {
+      const variations = [
+        { variant: 'primary', size: 'small' },
+        { disabled: true }, { loading: true }, { error: true }
+      ]
+      variations.forEach(props => {
+        render(<Component {...defaultProps} {...props} />)
+        // Verify each variation
+      })
+    })
+
+    it('should handle conditional rendering', () => {
+      // Test ALL conditional branches
+    })
+  })
+
+  describe('User Interactions', () => {
+    it('should handle all interactive elements', async () => {
+      const mockHandlers = { onPrimary: jest.fn(), onChange: jest.fn() }
+      render(<Component {...defaultProps} {...mockHandlers} />)
+
+      await user.click(screen.getByRole('button', { name: /primary/i }))
+      await user.type(screen.getByRole('textbox'), 'test input')
+
+      expect(mockHandlers.onPrimary).toHaveBeenCalled()
+      expect(mockHandlers.onChange).toHaveBeenCalledWith('test input')
+    })
+  })
+
+  describe('API Integration', () => {
+    it('should handle all API states', async () => {
+      // Success, loading, error states with MSW
+      server.use(createSuccessHandler(), createErrorHandler())
+      // Test each scenario
+    })
+  })
+
+  describe('Error Handling', () => {
+    it('should handle edge cases', () => {
+      // Null/undefined props, empty arrays, invalid data
+      // Performance with large datasets
+    })
+  })
+})
+```
+
+## Domain-Specific Test Factories
+
+```typescript
+// File management domain
+export const FileTestUtils = {
+  createFile: (overrides = {}) => ({
+    id: 'file-test-1',
+    fileName: 'test-document.pdf',
+    programId: 'program-123',
+    fileSize: 1024,
+    mimeType: 'application/pdf',
+    uploadDate: new Date().toISOString(),
+    ...overrides
+  }),
+
+  createFileWithAuthor: (overrides = {}) => ({
+    ...FileTestUtils.createFile(),
+    author: { id: 'author-1', name: 'John Doe' },
+    ...overrides
+  }),
+
+  expectFileDisplay: (fileName: string) => {
+    expect(screen.getByText(fileName)).toBeInTheDocument()
+  },
+
+  completeUploadFlow: async (user, fileData) => {
+    const fileInput = screen.getByLabelText(/upload/i)
+    const file = createMockFile(fileData.fileName)
+    await user.upload(fileInput, file)
+    return await screen.findByText('Upload successful')
+  }
+}
+```
+
+## Coverage Optimization Techniques
+
+```typescript
+// Performance testing for large datasets
+describe('Performance Tests', () => {
+  const performanceTests = [
+    { itemCount: 100, expectedTime: 50 },
+    { itemCount: 1000, expectedTime: 100 },
+    { itemCount: 5000, expectedTime: 200 }
+  ]
+
+  performanceTests.forEach(({ itemCount, expectedTime }) => {
+    it(`should handle ${itemCount} items under ${expectedTime}ms`, () => {
+      const items = Array.from({ length: itemCount }, createMockFile)
+      const start = performance.now()
+      render(<FilesList files={items} />)
+      expect(performance.now() - start).toBeLessThan(expectedTime)
+    })
+  })
+})
+
+// Accessibility testing
+describe('Accessibility', () => {
+  it('should meet all a11y requirements', async () => {
+    render(<Component />)
+    const interactiveElements = [
+      ...screen.getAllByRole('button'),
+      ...screen.getAllByRole('textbox')
+    ]
+
+    interactiveElements.forEach(element => {
+      expect(element).toBeVisible()
+      expect(element).not.toHaveAttribute('aria-hidden', 'true')
+    })
+  })
+})
+```
+
+## Examples
+
+<example>
+// ✅ Systematic high-coverage testing
+describe('FilesList', () => {
+  describe('All Display States', () => {
+    it('should handle empty, loading, error, populated states', () => {
+      // Test every possible state in one comprehensive test
+      const states = [
+        { files: [], isLoading: false, error: null, expected: 'No files found' },
+        { files: [], isLoading: true, error: null, expected: /loading/i },
+        { files: [], isLoading: false, error: 'Failed', expected: 'Failed' },
+        { files: [FileTestUtils.createFile()], expected: 'file-item' }
+      ]
+
+      states.forEach(({ files, isLoading, error, expected }) => {
+        render(<FilesList files={files} isLoading={isLoading} error={error} />)
+        if (typeof expected === 'string') {
+          expect(screen.getByText(expected)).toBeInTheDocument()
+        } else {
+          expect(screen.getByTestId(expected)).toBeInTheDocument()
+        }
+      })
+    })
+  })
+})
+</example>
+
+<example type="invalid">
+// ❌ Low coverage approach
+describe('Component', () => {
+  it('should work', () => {
+    render(<Component />)
+    expect(screen.getByText('Hello')).toBeInTheDocument()
+  })
+  // Missing: prop variations, interactions, error states, edge cases
+})
+</example>

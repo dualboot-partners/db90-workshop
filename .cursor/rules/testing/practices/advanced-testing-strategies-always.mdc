@@ -1,0 +1,275 @@
+---
+description: Advanced testing strategies and coverage optimization patterns
+globs: "**/*.test.{ts,tsx}"
+alwaysApply: false
+---
+
+# Advanced Testing Strategies & Coverage Optimization
+
+## Critical Rules
+
+- **Work incrementally**: Write tests alongside features, run coverage frequently, improve iteratively
+- **Zero linter errors**: All test code must pass linting and type checking
+- **Use appropriate test commands**: Follow project's test scripts (npm/yarn/pnpm)
+- **Focus on meaningful coverage**: Quality over quantity - test critical paths and edge cases
+- **Mock at appropriate boundaries**: Mock external dependencies, not internal implementation
+- **Test behavior, not implementation**: Focus on what users see and experience
+- **Create test utilities as needed**: Build helpers when patterns repeat 3+ times
+- **Compose test scenarios**: Build complex tests from simple, reusable pieces
+
+## Test Utility Patterns
+
+### Pattern: Flexible Provider Composition
+```typescript
+// Build providers incrementally based on component needs
+const renderWithProviders = (ui, options = {}) => {
+  const {
+    initialState = {},
+    renderOptions = {},
+    ...providerConfig
+  } = options
+
+  // Start with the UI element
+  let wrappedUi = ui
+
+  // Add providers based on what's actually needed
+  Object.entries(providerConfig).forEach(([provider, config]) => {
+    if (config) {
+      wrappedUi = wrapWithProvider(provider, wrappedUi, config)
+    }
+  })
+
+  return render(wrappedUi, renderOptions)
+}
+```
+
+### Pattern: Domain-Agnostic Mock Factories
+```typescript
+// Base factory pattern - extend for any domain
+const createMockFactory = (defaults) => (overrides = {}) => ({
+  id: `test-${Math.random()}`,
+  createdAt: new Date().toISOString(),
+  ...defaults,
+  ...overrides
+})
+
+// Usage: Create specific factories as needed
+const createMockUser = createMockFactory({
+  name: 'Test User',
+  email: 'test@example.com'
+})
+
+const createMockProduct = createMockFactory({
+  name: 'Test Product',
+  price: 99.99
+})
+```
+
+## Context Testing Patterns
+
+### Pattern: Generic Context Testing
+```typescript
+// Reusable pattern for ANY context
+const createContextTestUtils = (Context, defaultValue) => {
+  const wrapper = ({ children, value = defaultValue }) => (
+    <Context.Provider value={value}>
+      {children}
+    </Context.Provider>
+  )
+
+  const renderWithContext = (ui, contextValue) =>
+    render(ui, {
+      wrapper: (props) => wrapper({ ...props, value: contextValue })
+    })
+
+  return { wrapper, renderWithContext }
+}
+```
+
+### Pattern: Multi-Context Integration
+```typescript
+// Test components that use multiple contexts
+const setupIntegrationTest = () => {
+  const contexts = new Map()
+
+  // Register contexts as needed
+  const registerContext = (name, value) => {
+    contexts.set(name, value)
+    return value
+  }
+
+  // Build wrapper with all registered contexts
+  const wrapper = ({ children }) => {
+    let wrapped = children
+
+    contexts.forEach((value, name) => {
+      const Context = getContext(name) // Your context lookup
+      wrapped = <Context.Provider value={value}>{wrapped}</Context.Provider>
+    })
+
+    return wrapped
+  }
+
+  return { registerContext, wrapper }
+}
+```
+
+## Form Testing Patterns
+
+### Pattern: Progressive Form Testing
+```typescript
+// Level 1: Simple form filling
+const fillInput = async (labelText, value) => {
+  const user = userEvent.setup()
+  const input = screen.getByLabelText(labelText)
+  await user.type(input, value)
+}
+
+// Level 2: Form data mapping
+const fillForm = async (formData) => {
+  const user = userEvent.setup()
+
+  for (const [field, value] of Object.entries(formData)) {
+    const element = screen.getByLabelText(new RegExp(field, 'i'))
+
+    if (element.type === 'checkbox') {
+      if (value) await user.click(element)
+    } else if (element.tagName === 'SELECT') {
+      await user.selectOptions(element, value)
+    } else {
+      await user.type(element, String(value))
+    }
+  }
+}
+
+// Level 3: Complete form workflows
+const createFormTester = (submitButtonText = /submit/i) => ({
+  fill: fillForm,
+
+  submit: async () => {
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: submitButtonText }))
+  },
+
+  fillAndSubmit: async (formData) => {
+    await fillForm(formData)
+    await this.submit()
+  },
+
+  expectError: (fieldName, errorText) => {
+    const field = screen.getByLabelText(new RegExp(fieldName, 'i'))
+    const error = screen.getByRole('alert', { name: new RegExp(errorText, 'i') })
+    expect(error).toBeInTheDocument()
+  }
+})
+```
+
+## Coverage Strategy Patterns
+
+### Pattern: Systematic Test Organization
+```typescript
+// Organize tests by user scenarios, not code structure
+describe('Feature: User Authentication', () => {
+  describe('Scenario: Successful login', () => {
+    test('user can login with valid credentials', async () => {
+      // Arrange: Setup initial state
+      // Act: Perform user actions
+      // Assert: Verify outcomes
+    })
+  })
+
+  describe('Scenario: Failed login', () => {
+    test.each([
+      { email: '', password: 'valid', error: 'Email required' },
+      { email: 'valid@test.com', password: '', error: 'Password required' },
+      { email: 'invalid', password: 'valid', error: 'Invalid email' }
+    ])('shows error when $email/$password', async (testCase) => {
+      // Test each validation scenario
+    })
+  })
+})
+```
+
+### Pattern: Coverage by Feature Type
+```typescript
+// Define test requirements by feature complexity
+const getTestRequirements = (featureType) => {
+  const requirements = {
+    'data-display': ['renders data', 'handles empty state', 'shows loading'],
+    'user-input': ['accepts input', 'validates input', 'shows errors', 'submits data'],
+    'async-operation': ['shows loading', 'handles success', 'handles errors', 'allows retry'],
+    'navigation': ['navigates on action', 'preserves state', 'handles back button']
+  }
+
+  return requirements[featureType] || []
+}
+```
+
+## Performance Testing Patterns
+
+### Pattern: Scalability Testing
+```typescript
+// Test with increasing data sizes
+const testScalability = (Component, createData) => {
+  const dataSizes = [10, 100, 1000]
+
+  dataSizes.forEach(size => {
+    test(`handles ${size} items efficiently`, () => {
+      const data = Array.from({ length: size }, (_, i) => createData(i))
+
+      const start = performance.now()
+      render(<Component items={data} />)
+      const renderTime = performance.now() - start
+
+      expect(renderTime).toBeLessThan(size * 2) // Reasonable threshold
+      expect(screen.getAllByRole('listitem')).toHaveLength(size)
+    })
+  })
+}
+```
+
+## Examples
+
+<example>
+// ✅ Pattern-based approach
+describe('User Profile', () => {
+  // Build test utilities based on actual needs
+  const setup = (userProps = {}) => {
+    const user = { name: 'Test User', ...userProps }
+    const utils = render(<UserProfile user={user} />)
+
+    return {
+      ...utils,
+      user,
+      // Add helpers as patterns emerge
+      getName: () => screen.getByRole('heading', { name: user.name })
+    }
+  }
+
+  test('displays user information', () => {
+    const { getName } = setup({ name: 'John Doe' })
+    expect(getName()).toBeInTheDocument()
+  })
+})
+</example>
+
+<example type="invalid">
+// ❌ Too prescriptive
+import { renderWithProviders } from '@/test-utils/render' // Assumes this exists
+import { createMockUser } from '@/test-utils/factories' // Assumes specific structure
+
+describe('UserDetails', () => {
+  test('shows user', () => {
+    // Prescribes exact implementation details
+    const mockUser = createMockUser({
+      status: 'Active',
+      departmentId: 'dept-123' // Assumes specific domain
+    })
+
+    renderWithProviders(<UserDetails />, {
+      preloadedState: { users: [mockUser] }, // Assumes Redux structure
+      route: '/users/123' // Assumes routing implementation
+    })
+  })
+})
+</example>

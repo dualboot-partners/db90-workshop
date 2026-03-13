@@ -1,0 +1,167 @@
+---
+description: Tailwind CSS v4 CSS-first configuration enforcing @theme directive and forbidding theme extensions in config files
+globs: "styles/globals.css"
+alwaysApply: false
+---
+
+# Tailwind v4 CSS-First Configuration
+
+## Critical Rules
+
+- **100% CSS-First Approach**: ALL design tokens MUST be defined in `styles/globals.css` under `@theme` directive
+- **Minimal Config Only**: `tailwind.config.mjs` contains ONLY content paths and plugins - NO theme extensions
+- **Single Source of Truth**: Design tokens live exclusively in `globals.css` - NEVER duplicate in config
+- **Direct Token Mapping**: CSS custom properties automatically generate Tailwind utilities
+- **No Config Theme Extensions**: NEVER add colors, spacing, fonts, or any theme values to `tailwind.config.mjs`
+- **Figma-to-CSS Direct**: Map Figma tokens directly to CSS custom properties for 1:1 accuracy
+
+## Tailwind v4 Architecture
+
+### globals.css Structure
+
+```css
+@import "tailwindcss";
+
+@theme inline {
+  /* ALL design tokens defined here */
+  --color-*: generates → text-*, bg-*, border-*
+  --spacing-*: generates → p-*, m-*, gap-*, w-*, h-*
+  --radius-*: generates → rounded-*
+  --font-*: generates → font-*
+  --text-*: generates → text-* (font sizes)
+}
+```
+
+### tailwind.config.mjs Structure
+
+```javascript
+// MINIMAL CONFIG - Content paths and plugins ONLY
+const config = {
+  content: [
+    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
+    "./app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./components/**/*.{js,ts,jsx,tsx,mdx}"
+  ],
+  plugins: [
+    /* plugins only */
+  ]
+};
+```
+
+## Token Definition Rules
+
+### Color Tokens
+
+```css
+@theme inline {
+  /* Core colors for standard utilities */
+  --color-white: #ffffff; /* → text-white, bg-white */
+  --color-black: #000000; /* → text-black, bg-black */
+
+  /* Design system colors */
+  --color-ds-primary-300: #00359e; /* → text-ds-primary-300 */
+  --color-ds-neutral-25: #ffffff; /* → text-ds-neutral-25 */
+}
+```
+
+### Spacing Tokens
+
+```css
+@theme inline {
+  /* 1:1 Pixel mapping from Figma */
+  --spacing-ds-8: 8px; /* → p-ds-8, m-ds-8, gap-ds-8 */
+  --spacing-ds-16: 16px; /* → p-ds-16, m-ds-16, gap-ds-16 */
+}
+```
+
+### Border Radius Tokens
+
+```css
+@theme inline {
+  /* Exact Figma values */
+  --radius-ds-28: 28px; /* → rounded-ds-28 */
+  --radius-ds-full: 9999px; /* → rounded-ds-full */
+}
+```
+
+## Implementation Guidelines
+
+### Adding New Design Tokens
+
+1. **ALWAYS add to `globals.css` `@theme` section**
+2. **NEVER modify `tailwind.config.mjs` theme**
+3. **Use exact Figma values** (no approximations)
+4. **Follow naming convention**: `--{property}-ds-{value}`
+
+### Using Design Tokens in Components
+
+```tsx
+// ✅ Correct: Use generated utilities
+<Button className="bg-ds-primary-300 text-white rounded-ds-28" />
+
+// ✅ Correct: Arbitrary values when needed
+<div className="bg-[#004eeb] text-[#ffffff]" />
+
+// ❌ Wrong: Don't create custom utilities in config
+// Never add to tailwind.config.mjs theme.extend
+```
+
+## Migration Checklist
+
+When updating components:
+
+- [ ] Remove any theme extensions from `tailwind.config.mjs`
+- [ ] Move all tokens to `globals.css` `@theme` section
+- [ ] Update component classes to use CSS-first utilities
+- [ ] Verify Figma token accuracy
+- [ ] Test in Storybook for visual correctness
+
+## Benefits of This Approach
+
+1. **Single Source of Truth**: All tokens in one location
+2. **Better Figma Alignment**: CSS mirrors design tool approach
+3. **Reduced Complexity**: No config/CSS synchronization issues
+4. **Tailwind v4 Native**: Follows framework's intended architecture
+5. **Easier Maintenance**: Update tokens in one place only
+6. **Type Safety**: CSS custom properties provide runtime validation
+
+## Common Pitfalls to Avoid
+
+- **DON'T** add colors to `tailwind.config.mjs` extend.colors
+- **DON'T** duplicate tokens between config and CSS
+- **DON'T** use config for design system values
+- **DON'T** forget to define core colors (white, black) if using them
+- **DON'T** mix v3 config patterns with v4 CSS-first approach
+
+## Examples
+
+<example>
+// ✅ Correct: All tokens in globals.css
+@theme inline {
+  --color-white: #ffffff;
+  --color-ds-primary-100: #004eeb;
+  --spacing-ds-8: 8px;
+  --radius-ds-28: 28px;
+}
+
+// tailwind.config.mjs stays minimal
+export default {
+  content: ["./app/**/*.{js,ts,jsx,tsx,mdx}"],
+  plugins: []
+};
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Duplicating tokens in config
+// tailwind.config.mjs
+theme: {
+  extend: {
+    colors: {
+      'ds-primary': '#004eeb' // NEVER DO THIS
+    },
+    spacing: {
+      'ds-8': '8px' // NEVER DO THIS
+    }
+  }
+}
+</example>

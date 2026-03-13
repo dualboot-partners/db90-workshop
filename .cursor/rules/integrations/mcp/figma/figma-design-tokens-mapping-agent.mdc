@@ -1,0 +1,65 @@
+---
+description: Figma design token mapping patterns for accurate Tailwind CSS translation
+globs:
+alwaysApply: false
+---
+
+# Design System Token Usage
+
+## Critical Rules
+
+- **100% PIXEL-PERFECT ACCURACY**: Colors, spacing, borders MUST match exactly what's visible in Figma
+- **MANDATORY ds- prefix**: ALL design system tokens MUST use `-ds-` indicator like `bg-ds-primary-300`
+- **1:1 Pixel Mapping**: 4px in Figma = `p-ds-4` in CSS (no conversion needed)
+- **EXACT Figma Values**: Use exact pixel values from Figma designs (`rounded-ds-28` = 28px)
+- **EXACT Figma Colors**: Use exact hex colors shown in Figma dev panel, not approximations
+- **EXACT Token Names**: Match Figma token labels exactly (Foundations/Primary/100 = primary-ds-100)
+- **Never mix prefixes**: Don't combine ds- classes with regular Tailwind classes in same component
+- **Visual Verification**: Always compare final result with Figma design visually
+
+## Design Token Categories
+
+### Colors (Direct from Figma)
+
+- Primary: `bg-ds-primary-300` (#00359E - exact Figma token)
+- Neutrals: `bg-ds-neutral-25` to `bg-ds-neutral-900`
+- Semantic: `bg-ds-success-500`, `bg-ds-error-500`, `bg-ds-warning-500`
+- Info accent: `bg-ds-info-200` (#8CD3F8 - exact Figma accent)
+
+### Spacing (1:1 Pixel Mapping)
+
+- Base: `p-ds-12` (12px - base from Figma)
+- Touch targets: `h-ds-44` (44px - Figma touch target)
+- Common gaps: `gap-ds-8`, `gap-ds-16`, `gap-ds-24`
+
+### Border Radius (Exact Figma Values)
+
+- Brand: `rounded-ds-28` (28px - exact from Figma)
+- Small: `rounded-ds-4`, `rounded-ds-8`, `rounded-ds-12`
+
+## Examples
+
+<example>
+// ✅ Correct: 100% pixel-perfect implementation
+// Figma shows: Foundations/Primary/100 = #004EEB
+const ProgressBar = () => (
+  <div style={{ backgroundColor: "var(--color-ds-primary-100)" }}>
+    {/* EXACT color from Figma dev panel */}
+  </div>
+)
+
+// CSS: --color-ds-primary-100: #004EEB; /* EXACT from Figma */
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Using approximated or wrong colors
+// Figma shows: #004EEB
+const ProgressBar = () => (
+  <div style={{ backgroundColor: "var(--color-ds-primary-300)" }}>
+    {/* Using #00359e instead of #004EEB - NOT pixel perfect! */}
+  </div>
+)
+
+// ❌ Wrong: Approximated colors instead of exact Figma values
+// CSS: --color-ds-primary-100: #dbeafe; /* Wrong - should be #004EEB */
+</example>

@@ -1,0 +1,86 @@
+---
+description: Figma pixel-perfect implementation patterns ensuring exact design match
+globs:
+alwaysApply: false
+---
+
+# Figma Pixel-Perfect Implementation
+
+## Critical Rules
+
+- **EXTRACT EXACT VALUES**: Use Figma dev panel to get precise hex colors, spacing, and measurements
+- **NO APPROXIMATIONS**: Never use "similar" colors or "close enough" measurements
+- **VISUAL VERIFICATION**: Always compare final component with Figma design side-by-side
+- **TOKEN LABEL MATCHING**: Figma token names must map exactly to CSS variables
+- **DEV PANEL ACCURACY**: Use Figma dev mode to inspect exact values, not visual estimates
+- **ITERATIVE REFINEMENT**: If component doesn't match Figma visually, extract values again
+- **USE MCP TOOLS**: Always use mcp_Figma_get_code and mcp_Figma_get_image for extraction
+- **MULTI-NODE VERIFICATION**: Check multiple variant nodes when consistency is claimed
+
+## Figma-to-Code Workflow
+
+### Step 1: Extract Exact Specifications
+
+- Use mcp_Figma_get_code with the node ID to extract exact CSS
+- Use mcp_Figma_get_image to get visual reference
+- Click each element in Figma dev mode to see exact measurements
+- Copy hex colors from dev panel (not color picker estimates)
+- Note exact token names (Foundations/Primary/100)
+- Extract padding values: px-*, py-*, p-* classes
+- Note gap values for flex layouts
+
+### Step 2: Map Tokens Precisely
+
+- Foundations/Primary/100 → `--color-ds-primary-100`
+- Use exact hex value from Figma dev panel
+- Never approximate or use palette generators
+
+### Step 3: Visual Verification
+
+- Compare component with Figma design side-by-side
+- Check colors match exactly (not "close enough")
+- Verify spacing, borders, radius match precisely
+- Test all states/variants shown in Figma
+
+## Examples
+
+<example>
+// ✅ Correct: Exact Figma extraction with spacing verification
+// Used mcp_Figma_get_code on nodes: 3066-4394, 2356-43996
+// Figma shows: px-2 py-1 (8px horizontal, 4px vertical)
+const badgeVariants = cva(
+  ["inline-flex items-center gap-ds-4"], // gap: 4px verified
+  {
+    variants: {
+      badgeStyle: {
+        accent: "px-ds-8 py-ds-4",  // Verified from Figma
+        filled: "px-ds-8 py-ds-4"   // Same padding confirmed
+      }
+    }
+  }
+)
+
+// Colors extracted exactly:
+// --color-ds-primary-100: #004EEB; // EXACT from Figma dev panel
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Assumed padding without verification
+const badgeVariants = cva(
+  ["inline-flex items-center gap-4"], // Wrong: not using ds- prefix
+  {
+    variants: {
+      badgeStyle: {
+        accent: "p-1",      // Wrong: assumed 4px all around
+        filled: "px-2 py-1" // Wrong: inconsistent without checking
+      }
+    }
+  }
+)
+
+// ❌ Wrong: Using approximated measurements
+// Figma shows px-2 py-1 but implemented as p-1
+
+// ❌ Wrong: Not verifying all variants have same padding
+// User said "all badges have same padding" but didn't verify
+</example>

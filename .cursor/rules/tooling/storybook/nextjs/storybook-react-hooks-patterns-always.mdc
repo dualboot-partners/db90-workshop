@@ -1,0 +1,145 @@
+---
+description: Patterns for properly using React hooks in Storybook stories, avoiding common ESLint hook violations and ensuring stories compile correctly. Apply when creating or updating Storybook stories that need to use useState or other React hooks.
+globs: "**/*.stories.{ts,tsx}"
+alwaysApply: false
+---
+
+# Storybook React Hooks Patterns
+
+## Critical Rules
+
+- **Named Function Components**: Always use named function components for story render functions, never arrow functions
+- **Proper Hook Usage**: React hooks can only be used in components, not in anonymous render functions
+- **Function Naming**: Use descriptive names for story render functions (e.g., `FigmaExampleRender`, `PlaygroundRender`)
+- **Import Consistency**: Always import `@storybook/nextjs`, never `@storybook/react` for Next.js projects
+- **Props Handling**: Be careful with prop spreading to avoid duplicate prop warnings
+- **Type Safety**: Maintain proper TypeScript types even in story contexts
+
+## Story Render Function Patterns
+
+### Correct Hook Usage Pattern
+
+```typescript
+// ✅ Correct: Named function component
+export const InteractiveStory: Story = {
+  render: function InteractiveStoryRender() {
+    const [selectedId, setSelectedId] = useState("default");
+
+    const handleSelect = (id: string) => {
+      setSelectedId(id);
+    };
+
+    return <Component selectedId={selectedId} onSelect={handleSelect} />;
+  }
+};
+```
+
+### Props Handling Pattern
+
+```typescript
+// ✅ Correct: Selective prop handling
+export const Playground: Story = {
+  render: function PlaygroundRender(args) {
+    const [state, setState] = useState(args.initialValue);
+
+    return (
+      <Component
+        value={state}
+        onChange={setState}
+        data-testid={args["data-testid"]}
+        // Don't spread all args to avoid conflicts
+      />
+    );
+  }
+};
+```
+
+## Common Hook Violations to Avoid
+
+### ESLint Hook Rule Violations
+
+- **Anonymous Functions**: `render: () => { useState() }` ❌
+- **Non-Component Functions**: `render: (args) => { useState() }` ❌
+- **Lowercase Function Names**: `render: function myRender() { }` ❌
+
+### Build-Time Errors
+
+- **Duplicate Props**: Spreading args when component already has those props
+- **Type Conflicts**: Using inline types instead of imported interfaces
+- **Import Errors**: Wrong Storybook package imports
+
+## Examples
+
+<example>
+// ✅ Correct: Complex interactive story with hooks
+export const StatefulExample: Story = {
+  render: function StatefulExampleRender() {
+    const [items, setItems] = useState([
+      { id: "1", label: "First", selected: true },
+      { id: "2", label: "Second", selected: false }
+    ]);
+
+    const handleItemSelect = (item: { id: string; label: string; selected: boolean }) => {
+      setItems(prev => prev.map(i =>
+        i.id === item.id
+          ? { ...i, selected: true }
+          : { ...i, selected: false }
+      ));
+    };
+
+    return (
+      <div className="flex flex-col gap-4">
+        <SegmentedControl items={items} onItemSelect={handleItemSelect} />
+        <p>Selected: {items.find(i => i.selected)?.label}</p>
+      </div>
+    );
+  }
+};
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Hook rule violations
+export const BadExample: Story = {
+  // ERROR: Anonymous function using hooks
+  render: () => {
+    const [state, setState] = useState("default"); // Hook violation!
+    return <Component value={state} />;
+  }
+};
+
+export const AnotherBadExample: Story = {
+  // ERROR: Props parameter with hooks
+  render: (args) => {
+    const [selected, setSelected] = useState(args.selected); // Hook violation!
+    return <Component {...args} selected={selected} />; // Duplicate props!
+  }
+};
+
+// ERROR: Wrong import
+import type { Meta, StoryObj } from "@storybook/react"; // Should be nextjs!
+</example>
+
+## Troubleshooting Guide
+
+### "Hook called in function that is neither a React component nor custom hook"
+
+- **Solution**: Use named function component for render function
+- **Pattern**: `render: function ComponentNameRender() { }`
+
+### "Property 'X' is specified more than once"
+
+- **Solution**: Don't spread args if component already has those props
+- **Pattern**: Extract specific props instead of spreading
+
+### "Module not found: @storybook/react"
+
+- **Solution**: Use `@storybook/nextjs` for Next.js projects
+- **Pattern**: Always check project type before importing Storybook packages
+
+## Best Practices
+
+- **Consistent Naming**: Use `{StoryName}Render` pattern for render function names
+- **State Management**: Keep story state simple and focused on demonstration
+- **Type Safety**: Import proper types instead of defining inline
+- **Performance**: Use useCallback/useMemo if story becomes complex
+- **Accessibility**: Maintain proper ARIA attributes and test IDs in stories

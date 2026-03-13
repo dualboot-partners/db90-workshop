@@ -1,0 +1,286 @@
+---
+description: Coverage strategy and test organization patterns
+globs: "**/*.test.{ts,tsx}"
+alwaysApply: false
+---
+
+# Coverage Strategy & Test Organization
+
+## Critical Rules
+
+- **Configure coverage targets appropriately**: Set thresholds based on project needs and team agreement
+- **MANDATORY test colocation**: Test files MUST be placed next to their source files, never in separate `__tests__` folders
+- **FORBIDDEN pattern**: Never use `__tests__` or `__test__` folders - this breaks colocation and discoverability
+- **Follow project structure**: Mirror the exact directory structure with `.test.tsx` files alongside components
+- **Prioritize critical paths**: Focus on business logic, user workflows, and error handling
+- **Use systematic categorization**: Group tests by behavior - Rendering → Interactions → API → Error handling → Edge cases
+- **Create domain factories progressively**: Build mock data factories as patterns emerge in your tests
+- **Generate tests comprehensively**: Cover all user scenarios, not just happy paths
+
+## Coverage Strategy Patterns
+
+### Pattern: Coverage by Component Responsibility
+```typescript
+// Define coverage expectations based on what the component does
+const getCoverageTarget = (componentType) => {
+  const targets = {
+    'business-logic': 'High - test all calculations and rules',
+    'user-interaction': 'High - test all user workflows',
+    'data-display': 'Medium - test rendering and empty states',
+    'pure-ui': 'Lower - focus on critical visual states'
+  }
+  return targets[componentType]
+}
+
+// Apply appropriate testing depth
+if (componentType === 'business-logic') {
+  // Test all branches, edge cases, error conditions
+} else if (componentType === 'user-interaction') {
+  // Test complete user workflows, validation, submission
+}
+```
+
+### Pattern: Progressive Coverage Improvement
+```typescript
+// Start with critical paths, expand coverage iteratively
+describe('Feature Testing Strategy', () => {
+  // Phase 1: Core functionality
+  describe('Critical User Paths', () => {
+    test('user can complete primary workflow', () => {})
+    test('handles common errors gracefully', () => {})
+  })
+
+  // Phase 2: Edge cases and variations
+  describe('Extended Scenarios', () => {
+    test('handles edge case inputs', () => {})
+    test('works with different user roles', () => {})
+  })
+
+  // Phase 3: Performance and accessibility
+  describe('Quality Attributes', () => {
+    test('performs well with large datasets', () => {})
+    test('meets accessibility standards', () => {})
+  })
+})
+```
+
+## Test Organization Patterns
+
+### File Colocation Structure
+```
+// ✅ CORRECT: Tests next to source files
+app/[locale]/(dashboard)/
+  page.tsx
+  page.test.tsx              ✅ Colocated with page
+  layout.tsx
+  layout.test.tsx            ✅ Colocated with layout
+  _components/
+    Card.tsx
+    Card.test.tsx            ✅ Colocated with component
+
+components/shared/
+  Button/
+    Button.tsx
+    Button.test.tsx          ✅ Colocated
+    Button.stories.tsx       ✅ Other related files
+    index.ts
+
+hooks/
+  useData.ts
+  useData.test.ts            ✅ Colocated with hook
+
+// ❌ FORBIDDEN: Separate test directories
+components/
+  __tests__/                 ❌ NEVER use
+    Button.test.tsx          ❌ Separated from source
+  Button/
+    Button.tsx               ❌ Test not colocated
+```
+
+### Pattern: Test Naming Conventions
+```typescript
+// Consistent naming for easy identification
+ComponentName.tsx → ComponentName.test.tsx
+useSomething.ts → useSomething.test.ts
+utils.ts → utils.test.ts
+page.tsx → page.test.tsx
+layout.tsx → layout.test.tsx
+
+// For complex features, group related tests
+Feature/
+  Feature.tsx
+  Feature.test.tsx           // Main component tests
+  Feature.integration.test.tsx // Integration tests
+  Feature.performance.test.tsx // Performance tests
+```
+
+## Mock Factory Patterns
+
+### Pattern: Build Factories As Needed
+```typescript
+// Start simple, evolve based on usage
+// Level 1: Inline test data
+test('displays user', () => {
+  const user = { id: '1', name: 'Test User' }
+  render(<UserCard user={user} />)
+})
+
+// Level 2: Extract when pattern repeats
+const createUser = (overrides = {}) => ({
+  id: '1',
+  name: 'Test User',
+  email: 'test@example.com',
+  ...overrides
+})
+
+// Level 3: Domain factory when widely used
+// @test-utils/factories/user.ts
+export const UserFactory = {
+  create: (overrides = {}) => ({
+    id: generateId(),
+    name: 'Test User',
+    email: 'test@example.com',
+    createdAt: new Date().toISOString(),
+    ...overrides
+  }),
+
+  createMany: (count, overrides = {}) =>
+    Array.from({ length: count }, (_, i) =>
+      UserFactory.create({ name: `User ${i + 1}`, ...overrides })
+    )
+}
+```
+
+## Systematic Testing Patterns
+
+### Pattern: Behavior-Driven Test Organization
+```typescript
+describe('Shopping Cart', () => {
+  // Organize by user behavior, not implementation
+  describe('Adding Items', () => {
+    test('adds single item to empty cart', () => {})
+    test('adds multiple quantities of same item', () => {})
+    test('prevents adding out-of-stock items', () => {})
+  })
+
+  describe('Removing Items', () => {
+    test('removes item completely', () => {})
+    test('decreases quantity', () => {})
+    test('handles removing last item', () => {})
+  })
+
+  describe('Calculating Totals', () => {
+    test('calculates subtotal correctly', () => {})
+    test('applies discounts', () => {})
+    test('includes tax', () => {})
+  })
+})
+```
+
+### Pattern: Test Data Builders
+```typescript
+// Build complex test scenarios progressively
+class TestDataBuilder {
+  static createScenario(type) {
+    const scenarios = {
+      'empty-state': { items: [], total: 0 },
+      'single-item': { items: [{ id: '1', quantity: 1 }], total: 10 },
+      'bulk-order': { items: this.generateBulkItems(50), total: 500 },
+      'mixed-cart': {
+        items: [...this.generateBulkItems(5), ...this.generateServices(3)],
+        total: 250
+      }
+    }
+    return scenarios[type]
+  }
+
+  static generateBulkItems(count) {
+    return Array.from({ length: count }, (_, i) => ({
+      id: `item-${i}`,
+      quantity: Math.floor(Math.random() * 5) + 1,
+      price: 10
+    }))
+  }
+}
+```
+
+## Performance Testing Patterns
+
+### Pattern: Scalability Testing
+```typescript
+describe('Performance Tests', () => {
+  const testSizes = [
+    { size: 10, label: 'small dataset', maxTime: 100 },
+    { size: 100, label: 'medium dataset', maxTime: 500 },
+    { size: 1000, label: 'large dataset', maxTime: 2000 }
+  ]
+
+  testSizes.forEach(({ size, label, maxTime }) => {
+    test(`handles ${label} within ${maxTime}ms`, () => {
+      const items = generateTestData(size)
+
+      const start = performance.now()
+      render(<DataTable items={items} />)
+      const duration = performance.now() - start
+
+      expect(duration).toBeLessThan(maxTime)
+      expect(screen.getAllByRole('row')).toHaveLength(size + 1) // +1 for header
+    })
+  })
+})
+```
+
+## Examples
+
+<example>
+// ✅ CORRECT: Well-organized test structure
+components/forms/UserForm/
+  UserForm.tsx                          // Source component
+  UserForm.test.tsx                     // Unit tests - colocated
+  UserForm.validation.test.tsx          // Validation tests
+  UserForm.accessibility.test.tsx       // A11y tests
+  index.ts
+
+// ✅ CORRECT: Progressive test coverage
+describe('UserForm', () => {
+  // Start with critical path
+  test('submits valid user data', async () => {
+    const onSubmit = jest.fn()
+    render(<UserForm onSubmit={onSubmit} />)
+
+    await userEvent.type(screen.getByLabelText(/name/i), 'John Doe')
+    await userEvent.type(screen.getByLabelText(/email/i), 'john@example.com')
+    await userEvent.click(screen.getByRole('button', { name: /submit/i }))
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: 'John Doe',
+      email: 'john@example.com'
+    })
+  })
+
+  // Add edge cases as needed
+  test('handles special characters in name', async () => {
+    // Test when pattern emerges from user feedback
+  })
+})
+</example>
+
+<example type="invalid">
+// ❌ FORBIDDEN: Test organization anti-patterns
+src/
+  __tests__/                    ❌ Separate test folder
+    components/                 ❌ Mimicking src structure
+      UserForm.test.tsx         ❌ Far from source file
+  components/
+    UserForm/
+      UserForm.tsx              ❌ No colocated test
+
+// ❌ WRONG: Testing implementation over behavior
+test('sets state correctly', () => {
+  // Testing internal state changes
+  expect(component.state.isValid).toBe(true)
+})
+
+// ❌ WRONG: Arbitrary coverage targets without context
+// "Must have 90% coverage" - without considering what the component does
+</example>

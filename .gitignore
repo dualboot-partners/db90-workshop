@@ -38,7 +38,7 @@ package-lock.json
 *.pem
 /.idea
 /.cursor/
-!/.cursor/rules/project-specific/
+!/.cursor/rules/
 /.vscode
 /.history
 /storybook-static

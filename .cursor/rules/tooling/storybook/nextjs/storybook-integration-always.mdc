@@ -1,0 +1,42 @@
+---
+description: Storybook Component Documentation for Next.js
+globs: "**/*.stories.{ts,tsx}"
+alwaysApply: false
+---
+
+# Storybook Component Documentation (Next.js)
+
+## Critical Rules
+
+- **MANDATORY Import Rule**: Always use `@storybook/nextjs` for imports, NEVER `@storybook/react`
+- **Every CVA component needs stories**: All components with variants MUST have Storybook stories
+- **All variants showcase**: Create story showing every CVA variant in one view
+- **All sizes demonstration**: Show every size variant with clear labels
+- **Interactive playground**: Provide controls for testing all prop combinations
+- **Figma documentation**: Include design token references in story descriptions
+- **ds- prefix consistency**: Stories must use ds- prefixed classes exclusively
+
+## Required Story Structure
+
+1. All Variants
+2. All Sizes
+3. Interactive Playground
+4. Usage Examples
+
+## Story Template Pattern
+
+```typescript
+import type { Meta, StoryObj } from "@storybook/nextjs";
+
+export const AllVariants: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-ds-16">
+      {Object.keys(componentVariants.variants.variant).map((variant) => (
+        <Component key={variant} variant={variant}>
+          {variant} variant
+        </Component>
+      ))}
+    </div>
+  )
+};
+```

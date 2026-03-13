@@ -1,0 +1,62 @@
+---
+description: Business domain glossary — enforces consistent naming across all code, APIs, and database schemas.
+alwaysApply: true
+---
+
+# Lexicon — Domain Glossary & Naming Conventions
+
+Always prefer the terms defined here over synonyms. Consistent naming aligns code with business logic and prevents terminology drift across the codebase. When generating names for variables, functions, types, API routes, and database columns, check this file first.
+
+---
+
+## Glossary
+
+| Term | Definition | Used In |
+|------|-----------|---------|
+| `Product` | A purchasable item with a name, description, price, image, and category. The fundamental catalog entity. | DB: `Product` table, Type: `Product`, Service: `productService.ts` |
+| `Order` | A completed purchase placed by a user. Has a total price, status (default `"completed"`), and a creation timestamp. Always immutable once created. | DB: `Order` table, Type: `Order`, Service: `orderService.ts`, Route: `/order-confirmation/[orderId]` |
+| `OrderItem` | A line item within an Order. Records the product, quantity, and unit price at time of purchase. | DB: `OrderItem` table (join table between `Order` and `Product`) |
+| `CartItem` | A client-side representation of a product the user intends to buy. Includes `quantity`. Lives only in `CartContext` / localStorage — never persisted in the DB. | Type: `CartItem`, Context: `CartContext` |
+| `Cart` | The collection of `CartItem`s the user has accumulated before placing an order. Managed entirely on the client via `CartContext`. | Context: `CartContext`, Hook: `useCart()` |
+| `Locale` | The active language/region code (`"en"` or `"es"`). Appears as a dynamic segment `[locale]` in every app route. | Type: `Locale`, `routes/appRoutes.ts`, `locales/*/common.json` |
+| `ActionResponse<T>` | The standard return shape for all server actions: `{ data?: T; error?: string }`. Used to communicate success or failure back to the client. | Type: `types/actions.ts`, all `server-actions/*.ts` files |
+
+---
+
+## Naming Conventions
+
+### Casing Rules
+
+| Context | Convention | Example |
+|---------|-----------|---------|
+| TypeScript interfaces | PascalCase | `ProductCardProps`, `CartContextValue`, `OrderItem` |
+| TypeScript type aliases | PascalCase | `ActionResponse<T>`, `Locale`, `OrderRow` |
+| Variables & functions | camelCase | `getAllProducts`, `formatPrice`, `totalAmount` |
+| React components | PascalCase | `ProductCard`, `CheckoutContent`, `AdminOrdersContent` |
+| React hooks | camelCase with `use` prefix | `useCart`, `useTranslation` |
+| Service files | camelCase with `Service` suffix | `productService.ts`, `orderService.ts` |
+| Database tables | PascalCase (Prisma convention) | `Product`, `Order`, `OrderItem` |
+| Database columns | camelCase (Prisma convention) | `createdAt`, `unitPrice`, `imageUrl` |
+| Navigation route builders | camelCase with `Path` suffix | `checkoutPath()`, `orderConfirmationPath()`, `adminOrdersPath()` |
+| Translation keys | camelCase | `"addToCart"`, `"checkoutPageTitle"`, `"orderConfirmationTitle"` |
+| Environment variables | SCREAMING_SNAKE_CASE | `DATABASE_URL`, `API_SECRET_KEY` |
+| CSS design token variables | kebab-case with `--` prefix and `ds-` namespace | `--color-ds-primary-300`, `--spacing-ds-8` |
+| Tailwind utility classes from tokens | kebab-case with `ds-` namespace | `bg-ds-primary-300`, `p-ds-8`, `rounded-ds-28` |
+
+### Prefixes & Suffixes
+
+- **Service files**: suffix with `Service` → `productService.ts`, `orderService.ts`
+- **Presentational page components**: suffix with `Content` → `CheckoutContent.tsx`, `AdminOrdersContent.tsx`, `ProductCatalogContent.tsx`
+- **Component prop interfaces**: suffix with `Props` → `ProductCardProps`, `BadgeProps`, `DrawerProps`
+- **Context value interfaces**: suffix with `ContextValue` → `CartContextValue`
+- **React hooks**: prefix with `use` → `useCart`, `useTranslation`
+- **Event handler props**: prefix with `on` → `onSubmit`, `onChange`, `onClose`, `onQuantityChange`
+- **Route builder functions**: suffix with `Path` → `checkoutPath()`, `rootPath()`
+- **Test files**: same name as source with `.test.tsx` suffix → `CheckoutContent.test.tsx`
+- **Story files**: same name as source with `.stories.tsx` suffix → `Badge.stories.tsx`
+
+### Abbreviation Policy
+
+- Prefer full words in type and interface names: `imageUrl` not `imgUrl`, `unitPrice` not `price`
+- Allowed abbreviations in variable/parameter names: `id` (identifier), `url` (URL), `t` (translation function from i18next), `ctx` (context in internal hook checks)
+- Never abbreviate domain terms: always `product`, `order`, `cart` — not `prod`, `ord`, `bskt`

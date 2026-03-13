@@ -1,0 +1,314 @@
+---
+description: Next.js 15 + MSW v2 Testing Core Agent
+globs:
+alwaysApply: false
+---
+
+# Next.js 15 + MSW v2 Testing
+
+## Critical Rules
+
+- **Use MSW v2 syntax**: `http.get`, `http.post`, `HttpResponse.json()` for all API mocking
+- **Mock server actions**: Use `jest.mock()` for Next.js server actions with proper typing
+- **Test all API states**: Success, loading, error, network failure for every endpoint
+- **Handle App Router**: Mock navigation hooks, route params, and server components properly
+- **Use proper cleanup**: Reset handlers between tests with `server.resetHandlers()`
+- **Type safety**: Maintain TypeScript safety in all mock responses and handlers
+
+## MSW v2 Setup
+
+```typescript
+// mocks/handlers.ts - MSW v2 handlers
+import { http, HttpResponse } from 'msw'
+
+export const handlers = [
+  // GET endpoints
+  http.get('/api/files', ({ request }) => {
+    const url = new URL(request.url)
+    const search = url.searchParams.get('search')
+
+    const files = search
+      ? mockFiles.filter(f => f.fileName.includes(search))
+      : mockFiles
+
+    return HttpResponse.json({ files, total: files.length })
+  }),
+
+  // POST endpoints with validation
+  http.post('/api/files', async ({ request }) => {
+    const formData = await request.formData()
+    const file = formData.get('file') as File
+
+    if (!file) {
+      return HttpResponse.json(
+        { error: 'File is required' },
+        { status: 400 }
+      )
+    }
+
+    return HttpResponse.json({
+      id: 'new-file-id',
+      fileName: file.name
+    }, { status: 201 })
+  }),
+
+  // Error scenarios
+  http.delete('/api/files/:id', ({ params }) => {
+    if (params.id === 'protected-file') {
+      return HttpResponse.json(
+        { error: 'Cannot delete protected file' },
+        { status: 403 }
+      )
+    }
+    return HttpResponse.json({ success: true })
+  })
+]
+
+// mocks/server.ts - Test server setup
+import { setupServer } from 'msw/node'
+import { handlers } from './handlers'
+
+export const server = setupServer(...handlers)
+
+// jest.setup.ts - Global setup
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+afterEach(() => server.resetHandlers())
+afterAll(() => server.close())
+```
+
+## Next.js 15 App Router Mocking
+
+```typescript
+// Mock navigation hooks
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: jest.fn(),
+    back: jest.fn(),
+    refresh: jest.fn(),
+    prefetch: jest.fn()
+  }),
+  useParams: () => ({ locale: 'en', id: 'test-id' }),
+  useSearchParams: () => new URLSearchParams('?search=test'),
+  usePathname: () => '/en/files/test-id',
+  notFound: jest.fn()
+}))
+
+// Mock server actions
+jest.mock('@/server-actions/fileActions', () => ({
+  uploadFile: jest.fn().mockResolvedValue({
+    success: true,
+    fileId: 'uploaded-file-id'
+  }),
+  deleteFile: jest.fn().mockResolvedValue({ success: true }),
+  updateFile: jest.fn().mockResolvedValue({
+    success: true,
+    file: { id: 'updated-id', fileName: 'updated.pdf' }
+  })
+}))
+```
+
+## API Integration Testing Patterns
+
+```typescript
+describe('FilesList API Integration', () => {
+  beforeEach(() => {
+    server.resetHandlers()
+  })
+
+  it('should handle all API states', async () => {
+    const user = userEvent.setup()
+
+    // Success state
+    render(<FilesList />)
+    await waitFor(() => {
+      expect(screen.getByText('test-document.pdf')).toBeInTheDocument()
+    })
+
+    // Loading state
+    server.use(
+      http.get('/api/files', () => {
+        return new Promise(() => {}) // Never resolves
+      })
+    )
+    render(<FilesList />)
+    expect(screen.getByText(/loading/i)).toBeInTheDocument()
+
+    // Error state
+    server.use(
+      http.get('/api/files', () => {
+        return HttpResponse.json(
+          { error: 'Server error' },
+          { status: 500 }
+        )
+      })
+    )
+    render(<FilesList />)
+    await waitFor(() => {
+      expect(screen.getByText('Failed to load files')).toBeInTheDocument()
+    })
+
+    // Network error
+    server.use(
+      http.get('/api/files', () => {
+        return HttpResponse.error()
+      })
+    )
+    render(<FilesList />)
+    await waitFor(() => {
+      expect(screen.getByText('Network error')).toBeInTheDocument()
+    })
+  })
+
+  it('should handle search and filtering', async () => {
+    const user = userEvent.setup()
+    render(<FilesList />)
+
+    await user.type(screen.getByRole('searchbox'), 'document')
+
+    await waitFor(() => {
+      expect(screen.getByText('test-document.pdf')).toBeInTheDocument()
+      expect(screen.queryByText('other-file.txt')).not.toBeInTheDocument()
+    })
+  })
+})
+```
+
+## Server Actions Testing
+
+```typescript
+describe('File Upload with Server Actions', () => {
+  const mockUploadFile = uploadFile as jest.MockedFunction<typeof uploadFile>
+
+  beforeEach(() => {
+    mockUploadFile.mockClear()
+  })
+
+  it('should handle successful upload', async () => {
+    const user = userEvent.setup()
+    mockUploadFile.mockResolvedValue({
+      success: true,
+      fileId: 'new-file-id'
+    })
+
+    render(<FileUploadForm />)
+
+    const file = new File(['content'], 'test.pdf', { type: 'application/pdf' })
+    await user.upload(screen.getByLabelText(/upload/i), file)
+    await user.click(screen.getByRole('button', { name: /upload/i }))
+
+    await waitFor(() => {
+      expect(mockUploadFile).toHaveBeenCalledWith(expect.any(FormData))
+      expect(screen.getByText('Upload successful')).toBeInTheDocument()
+    })
+  })
+
+  it('should handle upload errors', async () => {
+    const user = userEvent.setup()
+    mockUploadFile.mockResolvedValue({
+      success: false,
+      error: 'File too large'
+    })
+
+    render(<FileUploadForm />)
+
+    const file = new File(['content'], 'large.pdf', { type: 'application/pdf' })
+    await user.upload(screen.getByLabelText(/upload/i), file)
+    await user.click(screen.getByRole('button', { name: /upload/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('File too large')).toBeInTheDocument()
+    })
+  })
+})
+```
+
+## Dynamic Route Testing
+
+```typescript
+describe('Dynamic Routes', () => {
+  it('should handle route parameters', async () => {
+    (useParams as jest.Mock).mockReturnValue({
+      locale: 'es',
+      id: 'file-123'
+    })
+
+    render(<FileDetailPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText('File Details')).toBeInTheDocument()
+    })
+
+    // Verify API called with correct params
+    expect(server.requests).toContainEqual(
+      expect.objectContaining({
+        url: expect.stringContaining('/api/files/file-123')
+      })
+    )
+  })
+
+  it('should handle not found scenarios', async () => {
+    server.use(
+      http.get('/api/files/:id', () => {
+        return HttpResponse.json(
+          { error: 'File not found' },
+          { status: 404 }
+        )
+      })
+    )
+
+    render(<FileDetailPage />)
+
+    await waitFor(() => {
+      expect(notFound).toHaveBeenCalled()
+    })
+  })
+})
+```
+
+## Examples
+
+<example>
+// ✅ Complete MSW v2 + Next.js 15 integration
+describe('FileManagement', () => {
+  it('should handle complete file workflow', async () => {
+    const user = userEvent.setup()
+
+    // Setup handlers for workflow
+    server.use(
+      http.post('/api/files', () =>
+        HttpResponse.json({ id: 'new-id', fileName: 'uploaded.pdf' })
+      ),
+      http.get('/api/files', () =>
+        HttpResponse.json({ files: [mockFile] })
+      )
+    )
+
+    render(<FileManagementPage />)
+
+    // Upload file
+    const file = new File(['content'], 'test.pdf')
+    await user.upload(screen.getByLabelText(/upload/i), file)
+    await user.click(screen.getByRole('button', { name: /upload/i }))
+
+    // Verify upload success and list refresh
+    await waitFor(() => {
+      expect(screen.getByText('Upload successful')).toBeInTheDocument()
+      expect(screen.getByText('uploaded.pdf')).toBeInTheDocument()
+    })
+  })
+})
+</example>
+
+<example type="invalid">
+// ❌ Wrong: Using MSW v1 syntax
+rest.get('/api/files', (req, res, ctx) => {
+  return res(ctx.json({ files: [] }))
+})
+
+// ❌ Wrong: Not testing error states
+it('should load files', async () => {
+  render(<FilesList />)
+  expect(screen.getByText('Files')).toBeInTheDocument()
+  // Missing: loading, error, empty states
+})
+</example>
