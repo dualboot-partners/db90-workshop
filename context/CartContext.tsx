@@ -199,6 +199,13 @@ export function CartProvider({
     if (mounted) saveCouponToStorage(appliedCoupon);
   }, [appliedCoupon, mounted]);
 
+  useEffect(() => {
+    if (!mounted || items.length > 0 || appliedCoupon == null) return;
+    setCouponFeedbackType(null);
+    setCouponFeedbackKey(null);
+    setAppliedCoupon(null);
+  }, [items.length, appliedCoupon, mounted]);
+
   const addItem = useCallback(
     (item: Omit<CartItem, "quantity">, quantity = 1) => {
       setItems((prev) => {

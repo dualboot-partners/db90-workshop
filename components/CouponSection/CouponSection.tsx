@@ -6,6 +6,9 @@ import { useCart } from "@/context/CartContext";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+
+const COUPON_REMOVED_TOAST_DURATION_MS = 3000;
 
 interface CouponSectionProps {
   className?: string;
@@ -58,8 +61,11 @@ const CouponSection = ({
     removeCoupon();
     setInputValue("");
     clearCouponFeedback();
+    toast.success(t("couponRemoved"), {
+      duration: COUPON_REMOVED_TOAST_DURATION_MS
+    });
     inputRef.current?.focus();
-  }, [removeCoupon, clearCouponFeedback]);
+  }, [removeCoupon, clearCouponFeedback, t]);
 
   const isApplied = appliedCoupon != null;
   const canApply =

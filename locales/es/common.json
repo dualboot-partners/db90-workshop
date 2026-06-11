@@ -56,6 +56,7 @@
   "couponApply": "Aplicar",
   "couponRemove": "Quitar",
   "couponApplied": "Cupón aplicado",
+  "couponRemoved": "Cupón eliminado",
   "couponErrorInvalid": "Este código de cupón no es válido. Revisa la ortografía e inténtalo de nuevo.",
   "couponErrorExpired": "Este cupón ha caducado.",
   "couponErrorAlreadyUsed": "Ya has usado este cupón.",
