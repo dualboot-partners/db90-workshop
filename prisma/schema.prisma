@@ -15,6 +15,7 @@ model Product {
   name        String
   description String
   price       Float
+  discount    Int         @default(0)
   imageUrl    String
   category    String
   createdAt   DateTime    @default(now())
@@ -22,11 +23,14 @@ model Product {
 }
 
 model Order {
-  id         String      @id @default(cuid())
-  totalPrice Float
-  status     String      @default("completed")
-  createdAt  DateTime    @default(now())
-  items      OrderItem[]
+  id             String      @id @default(cuid())
+  totalPrice     Float
+  originalTotal  Float
+  discountAmount Float       @default(0)
+  couponCode     String?
+  status         String      @default("completed")
+  createdAt      DateTime    @default(now())
+  items          OrderItem[]
 }
 
 model OrderItem {

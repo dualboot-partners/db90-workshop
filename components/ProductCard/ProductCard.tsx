@@ -2,6 +2,7 @@
 
 import { Badge, Button, Price, Text } from "@/components/shared";
 import { useCart } from "@/context/CartContext";
+import { getDiscountedPrice } from "@/utils/discountUtils";
 import Image from "next/image";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -11,6 +12,7 @@ export interface ProductCardProduct {
   name: string;
   description: string;
   price: number;
+  discount: number;
   imageUrl: string;
   category: string;
 }
@@ -24,12 +26,15 @@ const ProductCard = ({
 }: Readonly<ProductCardProps>): React.ReactElement => {
   const { t } = useTranslation();
   const { addItem } = useCart();
+  const hasDiscount = product.discount > 0;
+  const discountedPrice = getDiscountedPrice(product.price, product.discount);
 
   const handleAddToCart = (): void => {
     addItem({
       productId: product.id,
       name: product.name,
       price: product.price,
+      discount: product.discount,
       imageUrl: product.imageUrl
     });
     toast.success(t("addToCartSuccess"));
@@ -51,6 +56,14 @@ const ProductCard = ({
         <span className="absolute left-3 top-3">
           <Badge label={product.category} />
         </span>
+        {hasDiscount ? (
+          <span className="absolute right-3 top-3" data-testid="discount-badge">
+            <Badge
+              variant="success"
+              label={t("discountBadge", { percent: product.discount })}
+            />
+          </span>
+        ) : null}
       </div>
       <div className="flex flex-col gap-3 p-5">
         <Text as="h3" size="xl" weight="semibold" className="tracking-tight">
@@ -60,7 +73,17 @@ const ProductCard = ({
           {product.description}
         </Text>
         <div className="mt-auto flex items-end justify-between gap-4">
-          <Price value={product.price} variant="large" />
+          {hasDiscount ? (
+            <span className="flex flex-col">
+              <Price
+                value={product.price}
+                className="text-sm text-gray-500 line-through dark:text-gray-400"
+              />
+              <Price value={discountedPrice} variant="large" />
+            </span>
+          ) : (
+            <Price value={product.price} variant="large" />
+          )}
           <Button
             variant="primary"
             onClick={handleAddToCart}

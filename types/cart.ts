@@ -5,6 +5,7 @@ export interface CartItem {
   productId: string;
   name: string;
   price: number;
+  discount: number;
   imageUrl: string;
   quantity: number;
 }

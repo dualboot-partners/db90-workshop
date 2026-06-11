@@ -12,11 +12,17 @@ import { formatDate } from "@/utils/formatDate";
 interface OrderConfirmationContentProps {
   orderId: string;
   totalPrice: number;
+  originalTotal: number;
+  discountAmount: number;
+  couponCode: string | null;
   createdAt: Date;
   successTitle: string;
   successMessage: string;
   orderIdLabel: string;
   totalLabel: string;
+  originalTotalLabel: string;
+  youSavedLabel: string;
+  couponUsedLabel: string;
   dateLabel: string;
   continueShoppingLabel: string;
 }
@@ -24,14 +30,22 @@ interface OrderConfirmationContentProps {
 const OrderConfirmationContent = ({
   orderId,
   totalPrice,
+  originalTotal,
+  discountAmount,
+  couponCode,
   createdAt,
   successTitle,
   successMessage,
   orderIdLabel,
   totalLabel,
+  originalTotalLabel,
+  youSavedLabel,
+  couponUsedLabel,
   dateLabel,
   continueShoppingLabel
 }: Readonly<OrderConfirmationContentProps>): React.ReactElement => {
+  const hasDiscount = discountAmount > 0;
+
   const descriptionItems: DescriptionListItem[] = [
     {
       label: orderIdLabel,
@@ -41,6 +55,41 @@ const OrderConfirmationContent = ({
         </Text>
       )
     },
+    ...(hasDiscount
+      ? [
+          {
+            label: originalTotalLabel,
+            value: (
+              <Text className="text-gray-500 line-through dark:text-gray-400">
+                <Price value={originalTotal} />
+              </Text>
+            )
+          },
+          {
+            label: youSavedLabel,
+            value: (
+              <Text
+                weight="medium"
+                className="text-green-700 dark:text-green-400"
+              >
+                −<Price value={discountAmount} />
+              </Text>
+            )
+          }
+        ]
+      : []),
+    ...(hasDiscount && couponCode
+      ? [
+          {
+            label: couponUsedLabel,
+            value: (
+              <Text size="sm" weight="medium" mono>
+                {couponCode}
+              </Text>
+            )
+          }
+        ]
+      : []),
     {
       label: totalLabel,
       value: (

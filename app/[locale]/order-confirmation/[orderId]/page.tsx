@@ -22,11 +22,17 @@ const OrderConfirmationPage = async (
     <OrderConfirmationContent
       orderId={order.id}
       totalPrice={order.totalPrice}
+      originalTotal={order.originalTotal}
+      discountAmount={order.discountAmount}
+      couponCode={order.couponCode}
       createdAt={order.createdAt}
       successTitle={t("orderConfirmationTitle")}
       successMessage={t("orderConfirmationMessage")}
       orderIdLabel={t("orderIdLabel")}
       totalLabel={t("totalLabel")}
+      originalTotalLabel={t("originalTotalLabel")}
+      youSavedLabel={t("youSaved")}
+      couponUsedLabel={t("couponUsed")}
       dateLabel={t("dateLabel")}
       continueShoppingLabel={t("continueShopping")}
     />

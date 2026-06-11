@@ -9,6 +9,11 @@ import {
 } from "@/components/shared";
 import { useCart } from "@/context/CartContext";
 import type { CartItem } from "@/types/cart";
+import {
+  getCouponDiscount,
+  getDiscountedPrice,
+  getEffectiveDiscount
+} from "@/utils/discountUtils";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 
@@ -20,8 +25,13 @@ const CartItemRow = ({
   item
 }: Readonly<CartItemRowProps>): React.ReactElement => {
   const { t } = useTranslation();
-  const { updateQuantity, removeItem } = useCart();
-  const lineTotal = item.price * item.quantity;
+  const { couponCode, updateQuantity, removeItem } = useCart();
+  const effective = getEffectiveDiscount(
+    item.discount,
+    getCouponDiscount(couponCode)
+  );
+  const discountedUnit = getDiscountedPrice(item.price, effective);
+  const lineTotal = discountedUnit * item.quantity;
 
   return (
     <div className="flex gap-4 border-b border-gray-200 py-4 last:border-0 dark:border-gray-700">
@@ -30,8 +40,18 @@ const CartItemRow = ({
         <Text as="h4" weight="medium" truncate>
           {item.name}
         </Text>
-        <p className="mt-1">
-          <Price value={item.price} variant="accent" />
+        <p className="mt-1 flex items-center gap-2">
+          {effective > 0 ? (
+            <>
+              <Price
+                value={item.price}
+                className="text-sm text-gray-400 line-through dark:text-gray-500"
+              />
+              <Price value={discountedUnit} variant="accent" />
+            </>
+          ) : (
+            <Price value={item.price} variant="accent" />
+          )}
         </p>
         <div className="mt-2 flex items-center gap-3">
           <QuantitySelector
@@ -49,7 +69,17 @@ const CartItemRow = ({
         </div>
       </div>
       <div className="shrink-0 text-right">
-        <Price value={lineTotal} className="font-semibold" />
+        {effective > 0 ? (
+          <span className="flex flex-col items-end">
+            <Price
+              value={item.price * item.quantity}
+              className="text-xs text-gray-400 line-through dark:text-gray-500"
+            />
+            <Price value={lineTotal} className="font-semibold" />
+          </span>
+        ) : (
+          <Price value={lineTotal} className="font-semibold" />
+        )}
       </div>
     </div>
   );

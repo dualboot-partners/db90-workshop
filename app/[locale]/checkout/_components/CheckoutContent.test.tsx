@@ -22,14 +22,35 @@ const MOCK_CART_ITEMS = [
     productId: "product-1",
     name: "Test Sneakers",
     price: 99.99,
+    discount: 0,
     imageUrl: "/images/sneakers.jpg",
     quantity: 1
   }
 ];
 
+const DISCOUNTED_ITEMS = [
+  {
+    productId: "product-1",
+    name: "Discounted Headphones",
+    price: 100,
+    discount: 30,
+    imageUrl: "/images/headphones.jpg",
+    quantity: 1
+  },
+  {
+    productId: "product-2",
+    name: "Plain Keyboard",
+    price: 50,
+    discount: 0,
+    imageUrl: "/images/keyboard.jpg",
+    quantity: 1
+  }
+];
+
 /** Renders CheckoutContent with CartProvider pre-loaded with items via localStorage. */
-const renderCheckout = (cartItems = MOCK_CART_ITEMS) => {
+const renderCheckout = (cartItems = MOCK_CART_ITEMS, coupon?: string) => {
   localStorage.setItem("cart", JSON.stringify(cartItems));
+  if (coupon) localStorage.setItem("coupon", coupon);
   return render(
     <CartProvider>
       <CheckoutContent />
@@ -213,6 +234,97 @@ describe("CheckoutContent", () => {
       });
 
       expect(toast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Discounts and coupons", () => {
+    it("shows a product discount label when the product wins and a coupon label when the coupon wins", async () => {
+      renderCheckout(DISCOUNTED_ITEMS, "SAVE20");
+
+      await waitFor(() => {
+        expect(screen.getByText("Discounted Headphones")).toBeInTheDocument();
+      });
+
+      // product-1: 30% product beats SAVE20 -> product label
+      expect(screen.getByText("productDiscountLabel")).toBeInTheDocument();
+      // product-2: 0% product, SAVE20 wins -> coupon label
+      expect(screen.getByText("couponAppliedLabel")).toBeInTheDocument();
+    });
+
+    it("shows the disclosure note only when a product discount beats the coupon", async () => {
+      renderCheckout(DISCOUNTED_ITEMS, "SAVE20");
+
+      await waitFor(() => {
+        expect(screen.getByText("highestWinsNote")).toBeInTheDocument();
+      });
+    });
+
+    it("does not show the disclosure note when no coupon is applied", async () => {
+      renderCheckout(DISCOUNTED_ITEMS);
+
+      await waitFor(() => {
+        expect(screen.getByText("Discounted Headphones")).toBeInTheDocument();
+      });
+
+      expect(screen.queryByText("highestWinsNote")).not.toBeInTheDocument();
+    });
+
+    it("hides the coupon line when the coupon contributes $0", async () => {
+      renderCheckout(
+        [
+          {
+            productId: "product-1",
+            name: "Discounted Headphones",
+            price: 100,
+            discount: 30,
+            imageUrl: "/images/headphones.jpg",
+            quantity: 1
+          }
+        ],
+        "SAVE10"
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("Discounted Headphones")).toBeInTheDocument();
+      });
+
+      expect(screen.queryByText(/couponUsed/)).not.toBeInTheDocument();
+    });
+
+    it("shows the coupon line when the coupon contributes savings", async () => {
+      renderCheckout(DISCOUNTED_ITEMS, "SAVE20");
+
+      await waitFor(() => {
+        expect(screen.getByText(/couponUsed/)).toBeInTheDocument();
+      });
+    });
+
+    it("sends items (with discount) and the coupon code on place order", async () => {
+      const user = userEvent.setup();
+      (placeOrder as jest.Mock).mockResolvedValue({
+        data: { success: true, data: { orderId: "order-9" } }
+      });
+
+      renderCheckout(DISCOUNTED_ITEMS, "SAVE20");
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: "placeOrder" })
+        ).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+
+      await waitFor(() => {
+        expect(placeOrder).toHaveBeenCalledWith(
+          expect.objectContaining({
+            couponCode: "SAVE20",
+            items: expect.arrayContaining([
+              expect.objectContaining({ productId: "product-1", discount: 30 })
+            ])
+          })
+        );
+      });
     });
   });
 

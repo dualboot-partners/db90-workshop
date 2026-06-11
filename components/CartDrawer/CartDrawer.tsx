@@ -1,6 +1,6 @@
 "use client";
 
-import { Drawer, EmptyState, Link, Price } from "@/components/shared";
+import { Divider, Drawer, EmptyState, Link, Price, Text } from "@/components/shared";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
 import CartItemRow from "./CartItemRow";
@@ -15,7 +15,11 @@ const CartDrawer = ({
   onClose
 }: Readonly<CartDrawerProps>): React.ReactElement => {
   const { t } = useTranslation();
-  const { items, getSubtotal } = useCart();
+  const { items, couponCode, getTotals } = useCart();
+  const totals = getTotals();
+  const hasDiscounts = totals.discountAmount > 0;
+  const showCouponHint =
+    !couponCode && items.some((item) => item.discount === 0);
 
   return (
     <Drawer
@@ -27,10 +31,43 @@ const CartDrawer = ({
       footer={
         items.length > 0 ? (
           <>
-            <div className="mb-4 flex items-center justify-between text-lg font-semibold text-gray-900 dark:text-white">
-              <span>{t("subtotal")}</span>
-              <Price value={getSubtotal()} className="font-semibold" />
-            </div>
+            {hasDiscounts ? (
+              <div className="mb-4">
+                <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
+                  <span>{t("subtotal")}</span>
+                  <Price
+                    value={totals.originalTotal}
+                    className="line-through"
+                  />
+                </div>
+                <div className="mt-1 flex items-center justify-between text-sm font-medium text-green-700 dark:text-green-400">
+                  <span>{t("youSave")}</span>
+                  <span>
+                    −<Price value={totals.discountAmount} />
+                  </span>
+                </div>
+                <Divider />
+                <div className="flex items-center justify-between text-lg font-semibold text-gray-900 dark:text-white">
+                  <span>{t("finalTotal")}</span>
+                  <Price value={totals.total} className="font-semibold" />
+                </div>
+              </div>
+            ) : (
+              <div className="mb-4 flex items-center justify-between text-lg font-semibold text-gray-900 dark:text-white">
+                <span>{t("subtotal")}</span>
+                <Price value={totals.total} className="font-semibold" />
+              </div>
+            )}
+            {showCouponHint ? (
+              <Text
+                as="p"
+                size="sm"
+                variant="muted"
+                className="mb-3 text-center"
+              >
+                {t("haveCouponHint")}
+              </Text>
+            ) : null}
             <Link
               href="/checkout"
               onClick={onClose}

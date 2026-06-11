@@ -16,8 +16,17 @@ const AdminOrdersPage = async (
   const rows = orders.map((o) => ({
     id: o.id,
     totalPrice: o.totalPrice,
+    originalTotal: o.originalTotal,
+    discountAmount: o.discountAmount,
+    couponCode: o.couponCode,
     status: o.status,
-    createdAt: o.createdAt
+    createdAt: o.createdAt,
+    items: o.items.map((item) => ({
+      productId: item.productId,
+      name: item.product.name,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice
+    }))
   }));
 
   return (
@@ -31,6 +40,12 @@ const AdminOrdersPage = async (
       emptyTitle={t("adminOrdersEmptyTitle")}
       emptyDescription={t("adminOrdersEmptyDescription")}
       backToShopLabel={t("continueShopping")}
+      originalSubtotalLabel={t("originalSubtotal")}
+      youSavedLabel={t("youSaved")}
+      couponUsedLabel={t("couponUsed")}
+      finalTotalLabel={t("finalTotal")}
+      lineItemsLabel={t("orderItemsLabel")}
+      toggleBreakdownLabel={t("toggleBreakdown")}
     />
   );
 };
