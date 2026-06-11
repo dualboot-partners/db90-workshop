@@ -3,9 +3,14 @@ import type { AppliedCoupon } from "@/types/coupon";
 import {
   calculateOrderSummary,
   getEffectiveDiscountPercentage,
+  getItemsWhereProductBeatsCoupon,
   getLineCouponDiscountSavings,
+  getLineDiscountSource,
   getLineProductDiscountSavings,
-  normalizeCouponCode
+  hasAnyProductDiscountBeatsCoupon,
+  normalizeCouponCode,
+  productDiscountBeatsCoupon,
+  shouldShowCartDiscNote
 } from "./discountUtils";
 
 const headphones: CartItem = {
@@ -49,6 +54,31 @@ describe("discountUtils", () => {
     it("allocates coupon savings when the coupon wins, including ties", () => {
       expect(getLineCouponDiscountSavings(headphones, 20)).toBe(0);
       expect(getLineCouponDiscountSavings(keyboard, 20)).toBeCloseTo(25.8);
+    });
+  });
+
+  describe("discount winner helpers", () => {
+    const coupon: AppliedCoupon = { code: "SAVE20", percentage: 20 };
+
+    it("lets the coupon win on equal percentages", () => {
+      expect(getLineDiscountSource(keyboard, 20)).toBe("coupon");
+      expect(productDiscountBeatsCoupon(keyboard, 20)).toBe(false);
+      expect(shouldShowCartDiscNote(keyboard, coupon)).toBe(false);
+    });
+
+    it("keeps the product discount when it beats the coupon", () => {
+      expect(getLineDiscountSource(headphones, 20)).toBe("product");
+      expect(productDiscountBeatsCoupon(headphones, 20)).toBe(true);
+      expect(shouldShowCartDiscNote(headphones, coupon)).toBe(true);
+    });
+
+    it("detects mixed carts where some items beat the coupon", () => {
+      expect(hasAnyProductDiscountBeatsCoupon([headphones, keyboard], coupon)).toBe(
+        true
+      );
+      expect(getItemsWhereProductBeatsCoupon([headphones, keyboard], coupon)).toEqual(
+        [headphones]
+      );
     });
   });
 

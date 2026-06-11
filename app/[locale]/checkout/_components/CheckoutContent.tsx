@@ -1,6 +1,8 @@
 "use client";
 
 import CouponSection from "@/components/CouponSection/CouponSection";
+import DiscTag from "@/components/DiscTag/DiscTag";
+import HighestAppliesNote from "@/components/HighestAppliesNote/HighestAppliesNote";
 import OrderSummaryBreakdown from "@/components/OrderSummaryBreakdown/OrderSummaryBreakdown";
 import {
   Button,
@@ -14,7 +16,11 @@ import {
 import { useCart } from "@/context/CartContext";
 import { placeOrder } from "@/server-actions/orderActions";
 import type { ActionResponse } from "@/types/actions";
-import { getEffectiveUnitPrice } from "@/utils/discountUtils";
+import {
+  getEffectiveUnitPrice,
+  getLineDiscountBreakdown,
+  shouldShowCheckoutDiscTag
+} from "@/utils/discountUtils";
 import { formatPrice } from "@/utils/formatPrice";
 import { getCurrentLocale } from "@/utils/i18n";
 import { usePathname, useRouter } from "next/navigation";
@@ -82,6 +88,10 @@ const CheckoutContent = (): React.ReactElement => {
               appliedCoupon?.percentage ?? null
             );
             const lineTotal = unitPrice * item.quantity;
+            const originalLineTotal = item.originalUnitPrice * item.quantity;
+            const hasDiscount = unitPrice < item.originalUnitPrice;
+            const lineDiscount = getLineDiscountBreakdown(item, appliedCoupon);
+            const showDiscTag = shouldShowCheckoutDiscTag(item, appliedCoupon);
 
             return (
               <li
@@ -90,18 +100,39 @@ const CheckoutContent = (): React.ReactElement => {
               >
                 <Thumbnail src={item.imageUrl} alt={item.name} size="md" />
                 <div className="min-w-0 flex-1">
-                  <Text as="p" weight="medium">
-                    {item.name}
-                  </Text>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Text as="p" weight="medium">
+                      {item.name}
+                    </Text>
+                    {showDiscTag && (
+                      <DiscTag
+                        source={lineDiscount.source}
+                        productDiscountPercentage={
+                          lineDiscount.productDiscountPercentage
+                        }
+                        couponCode={appliedCoupon?.code}
+                      />
+                    )}
+                  </div>
                   <Text as="p" size="sm" variant="mutedLight">
                     <Price value={unitPrice} variant="accent" /> ×{" "}
                     {item.quantity}
                   </Text>
                 </div>
-                <div className="shrink-0">
+                <div className="shrink-0 text-right">
                   <Text weight="medium">
                     <Price value={lineTotal} />
                   </Text>
+                  {hasDiscount && (
+                    <Text
+                      as="p"
+                      size="sm"
+                      variant="muted"
+                      className="line-through"
+                    >
+                      <Price value={originalLineTotal} />
+                    </Text>
+                  )}
                 </div>
               </li>
             );
@@ -110,12 +141,14 @@ const CheckoutContent = (): React.ReactElement => {
       </div>
 
       <div className="loop-card mb-6">
-        <CouponSection />
+        <CouponSection showAppliedPill />
       </div>
 
       <div className="loop-card mb-6">
         <OrderSummaryBreakdown summary={summary} />
       </div>
+
+      <HighestAppliesNote className="mb-6" />
 
       <Button
         variant="primary"

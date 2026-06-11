@@ -1,5 +1,6 @@
 "use client";
 
+import DiscNote from "@/components/DiscNote/DiscNote";
 import {
   IconButton,
   Price,
@@ -9,7 +10,10 @@ import {
 } from "@/components/shared";
 import { useCart } from "@/context/CartContext";
 import type { CartItem } from "@/types/cart";
-import { getEffectiveUnitPrice } from "@/utils/discountUtils";
+import {
+  getEffectiveUnitPrice,
+  shouldShowCartDiscNote
+} from "@/utils/discountUtils";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 
@@ -29,6 +33,7 @@ const CartItemRow = ({
   const lineTotal = unitPrice * item.quantity;
   const originalLineTotal = item.originalUnitPrice * item.quantity;
   const hasDiscount = unitPrice < item.originalUnitPrice;
+  const showDiscNote = shouldShowCartDiscNote(item, appliedCoupon);
 
   return (
     <div className="flex gap-4 border-b border-gray-200 py-4 last:border-0 dark:border-gray-700">
@@ -40,6 +45,12 @@ const CartItemRow = ({
         <p className="mt-1">
           <Price value={unitPrice} variant="accent" />
         </p>
+        {showDiscNote && item.productDiscountPercentage != null && (
+          <DiscNote
+            productDiscountPercentage={item.productDiscountPercentage}
+            className="mt-1"
+          />
+        )}
         <div className="mt-2 flex items-center gap-3">
           <QuantitySelector
             value={item.quantity}

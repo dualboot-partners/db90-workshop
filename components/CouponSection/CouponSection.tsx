@@ -1,5 +1,6 @@
 "use client";
 
+import AppliedPill from "@/components/AppliedPill/AppliedPill";
 import { Button, Loading, Text } from "@/components/shared";
 import { useCart } from "@/context/CartContext";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
@@ -8,10 +9,12 @@ import { useTranslation } from "react-i18next";
 
 interface CouponSectionProps {
   className?: string;
+  showAppliedPill?: boolean;
 }
 
 const CouponSection = ({
-  className = ""
+  className = "",
+  showAppliedPill = false
 }: Readonly<CouponSectionProps>): React.ReactElement => {
   const { t } = useTranslation();
   const {
@@ -68,9 +71,12 @@ const CouponSection = ({
       aria-label={t("couponCodeLabel")}
       data-testid="coupon-section"
     >
-      <Text as="p" size="sm" weight="medium" className="mb-3">
-        {t("couponCodeLabel")}
-      </Text>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <Text as="p" size="sm" weight="medium">
+          {t("couponCodeLabel")}
+        </Text>
+        {showAppliedPill && <AppliedPill />}
+      </div>
 
       <form
         onSubmit={handleSubmit}
