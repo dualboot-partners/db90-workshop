@@ -15,6 +15,7 @@ type OrderRow = {
   totalPrice: number;
   status: string;
   createdAt: Date;
+  detailHref: string;
 };
 
 interface AdminOrdersContentProps {
@@ -93,7 +94,12 @@ const AdminOrdersContent = ({
           </Link>
         }
       />
-      <DataTable columns={columns} data={orders} getRowId={(row) => row.id} />
+      <DataTable
+        columns={columns}
+        data={orders}
+        getRowId={(row) => row.id}
+        getRowHref={(row) => row.detailHref}
+      />
     </PageContainer>
   );
 };

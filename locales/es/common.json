@@ -78,6 +78,8 @@
   "placeOrder": "Realizar pedido",
   "orderConfirmationTitle": "Pedido confirmado",
   "orderConfirmationMessage": "Gracias por tu compra.",
+  "orderDetailTitle": "Detalles del pedido",
+  "orderSavingsPill": "Ahorraste {{amount}} en este pedido",
   "orderIdLabel": "ID de pedido",
   "totalLabel": "Total",
   "dateLabel": "Fecha",

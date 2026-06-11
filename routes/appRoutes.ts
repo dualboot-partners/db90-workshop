@@ -8,6 +8,7 @@ export default {
   orderConfirmationPath: memoize(
     (orderId: string) => `/order-confirmation/${orderId}`
   ),
+  orderDetailPath: memoize((orderId: string) => `/orders/${orderId}`),
   adminOrdersPath: () => "/admin/orders",
   examplePath: () => "/example",
   exampleDynamicRouteWithParam: memoize((param: string) => `/route/${param}/`)

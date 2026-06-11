@@ -1,4 +1,5 @@
 import AdminOrdersContent from "@/app/[locale]/admin/orders/_components/AdminOrdersContent";
+import appRoutes from "@/routes/appRoutes";
 import { getAllOrders } from "@/services/orderService";
 import { initTranslations } from "@/utils/i18n";
 
@@ -17,7 +18,8 @@ const AdminOrdersPage = async (
     id: o.id,
     totalPrice: o.totalPrice,
     status: o.status,
-    createdAt: o.createdAt
+    createdAt: o.createdAt,
+    detailHref: `/${locale}${appRoutes.orderDetailPath(o.id)}`
   }));
 
   return (

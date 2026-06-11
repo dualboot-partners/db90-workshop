@@ -1,6 +1,7 @@
 import OrderConfirmationContent from "@/app/[locale]/order-confirmation/[orderId]/_components/OrderConfirmationContent";
-import { getOrderById } from "@/services/orderService";
+import { getOrderDetail } from "@/services/orderService";
 import { initTranslations } from "@/utils/i18n";
+import { orderDetailToSummary } from "@/utils/orderSummary";
 import { notFound } from "next/navigation";
 
 interface OrderConfirmationPageProps {
@@ -12,7 +13,7 @@ const OrderConfirmationPage = async (
 ): Promise<React.ReactElement> => {
   const { locale, orderId } = await props.params;
   const { t } = await initTranslations(locale);
-  const order = await getOrderById(orderId);
+  const order = await getOrderDetail(orderId);
 
   if (!order) {
     notFound();
@@ -21,12 +22,12 @@ const OrderConfirmationPage = async (
   return (
     <OrderConfirmationContent
       orderId={order.id}
-      totalPrice={order.totalPrice}
       createdAt={order.createdAt}
+      summary={orderDetailToSummary(order)}
+      variant="confirmation"
       successTitle={t("orderConfirmationTitle")}
       successMessage={t("orderConfirmationMessage")}
       orderIdLabel={t("orderIdLabel")}
-      totalLabel={t("totalLabel")}
       dateLabel={t("dateLabel")}
       continueShoppingLabel={t("continueShopping")}
     />

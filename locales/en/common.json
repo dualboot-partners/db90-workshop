@@ -78,6 +78,8 @@
   "placeOrder": "Place Order",
   "orderConfirmationTitle": "Order confirmed",
   "orderConfirmationMessage": "Thank you for your purchase.",
+  "orderDetailTitle": "Order details",
+  "orderSavingsPill": "You saved {{amount}} on this order",
   "orderIdLabel": "Order ID",
   "totalLabel": "Total",
   "dateLabel": "Date",
