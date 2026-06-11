@@ -19,4 +19,11 @@ describe("Divider", () => {
     expect(divider).toHaveClass("h-[1px]");
     expect(divider).toHaveClass("w-full");
   });
+
+  it("accepts a custom className for spacing", () => {
+    const { container } = render(<Divider className="my-2" />);
+    const divider = container.querySelector("div");
+    expect(divider).toHaveClass("my-2");
+    expect(divider).not.toHaveClass("mb-4");
+  });
 });
