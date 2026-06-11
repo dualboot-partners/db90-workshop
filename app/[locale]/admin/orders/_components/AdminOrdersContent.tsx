@@ -13,10 +13,7 @@ import {
 import appRoutes from "@/routes/appRoutes";
 import { classNames } from "@/utils/classNames";
 import { formatDate } from "@/utils/formatDate";
-import {
-  ChevronDownIcon,
-  ChevronRightIcon
-} from "@heroicons/react/24/outline";
+import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 
 interface OrderLineItem {
@@ -222,7 +219,10 @@ const FragmentRow = ({
         </td>
       </tr>
       {isExpanded ? (
-        <tr className="bg-gray-50 dark:bg-gray-800/50" data-testid={`order-breakdown-${order.id}`}>
+        <tr
+          className="bg-gray-50 dark:bg-gray-800/50"
+          data-testid={`order-breakdown-${order.id}`}
+        >
           <td colSpan={5} className="px-6 py-4">
             <div className="mx-auto max-w-md">
               <Text as="p" size="sm" weight="semibold" className="mb-2">

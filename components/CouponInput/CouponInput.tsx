@@ -33,9 +33,7 @@ const CouponInput = ({
     setHasError(true);
   };
 
-  const handleChange = (
-    event: React.ChangeEvent<HTMLInputElement>
-  ): void => {
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
     setValue(event.target.value);
     if (hasError) setHasError(false);
   };
@@ -60,13 +58,14 @@ const CouponInput = ({
         <div className="flex items-center justify-between gap-3 rounded-md border border-green-300 bg-green-50 px-3 py-2 dark:border-green-800 dark:bg-green-900/20">
           <span className="flex items-center gap-2">
             <CheckCircleIcon className="h-5 w-5 text-green-600 dark:text-green-400" />
-            <Text size="sm" weight="medium" className="text-green-800 dark:text-green-300">
+            <Text
+              size="sm"
+              weight="medium"
+              className="text-green-800 dark:text-green-300"
+            >
               {t("couponApplied")}
             </Text>
-            <Badge
-              variant="success"
-              label={t("discountBadge", { percent })}
-            />
+            <Badge variant="success" label={t("discountBadge", { percent })} />
             <Text size="sm" weight="semibold" mono>
               {couponCode}
             </Text>

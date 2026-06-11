@@ -1,6 +1,13 @@
 "use client";
 
-import { Divider, Drawer, EmptyState, Link, Price, Text } from "@/components/shared";
+import {
+  Divider,
+  Drawer,
+  EmptyState,
+  Link,
+  Price,
+  Text
+} from "@/components/shared";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
 import CartItemRow from "./CartItemRow";

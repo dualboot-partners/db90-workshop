@@ -18,7 +18,10 @@ describe("CouponInput", () => {
       <CouponInput couponCode={null} onApply={onApply} onRemove={jest.fn()} />
     );
 
-    await user.type(screen.getByPlaceholderText("couponPlaceholder"), " save20 ");
+    await user.type(
+      screen.getByPlaceholderText("couponPlaceholder"),
+      " save20 "
+    );
     const applyButton = screen.getByRole("button", { name: "applyCoupon" });
     expect(applyButton).toBeEnabled();
 

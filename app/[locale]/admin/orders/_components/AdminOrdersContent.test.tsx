@@ -27,9 +27,7 @@ const DISCOUNTED_ORDER = {
   couponCode: "SAVE20",
   status: "completed",
   createdAt: new Date("2026-01-01T12:00:00Z"),
-  items: [
-    { productId: "p1", name: "Headphones", quantity: 1, unitPrice: 70 }
-  ]
+  items: [{ productId: "p1", name: "Headphones", quantity: 1, unitPrice: 70 }]
 };
 
 const PLAIN_ORDER = {

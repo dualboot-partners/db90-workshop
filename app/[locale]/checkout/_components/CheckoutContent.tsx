@@ -125,7 +125,9 @@ const CheckoutContent = (): React.ReactElement => {
                         variant="success"
                         label={
                           couponWins
-                            ? t("couponAppliedLabel", { percent: couponDiscount })
+                            ? t("couponAppliedLabel", {
+                                percent: couponDiscount
+                              })
                             : t("productDiscountLabel", {
                                 percent: item.discount
                               })

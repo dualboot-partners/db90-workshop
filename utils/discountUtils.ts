@@ -78,7 +78,10 @@ export function getEffectiveDiscount(
  * @param effectivePct - The effective discount percentage (0-100).
  * @returns The discounted unit price, rounded to cents.
  */
-export function getDiscountedPrice(price: number, effectivePct: number): number {
+export function getDiscountedPrice(
+  price: number,
+  effectivePct: number
+): number {
   return roundMoney(price * (1 - effectivePct / 100));
 }
 
