@@ -80,7 +80,16 @@ const products = [
   },
 ];
 
+const coupons = [
+  { code: "SAVE10", percentage: 10, status: "active" },
+  { code: "SAVE20", percentage: 20, status: "active" },
+  { code: "EXPIRED20", percentage: 20, status: "expired" },
+  { code: "USED10", percentage: 10, status: "active" },
+];
+
 async function main(): Promise<void> {
+  await prisma.couponRedemption.deleteMany();
+  await prisma.coupon.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
   await prisma.product.deleteMany();
@@ -89,7 +98,22 @@ async function main(): Promise<void> {
     await prisma.product.create({ data: product });
   }
 
-  console.log(`Seeded ${products.length} products.`);
+  for (const coupon of coupons) {
+    await prisma.coupon.create({ data: coupon });
+  }
+
+  const usedCoupon = await prisma.coupon.findUnique({
+    where: { code: "USED10" },
+  });
+  if (usedCoupon) {
+    await prisma.couponRedemption.create({
+      data: { couponId: usedCoupon.id },
+    });
+  }
+
+  console.log(
+    `Seeded ${products.length} products and ${coupons.length} coupons.`
+  );
 }
 
 main()

@@ -21,7 +21,8 @@ const MOCK_CART_ITEMS = [
   {
     productId: "product-1",
     name: "Test Sneakers",
-    price: 99.99,
+    originalUnitPrice: 99.99,
+    productDiscountPercentage: null,
     imageUrl: "/images/sneakers.jpg",
     quantity: 1
   }
@@ -63,7 +64,7 @@ describe("CheckoutContent", () => {
       );
 
       expect(
-        screen.queryByRole("button", { name: "placeOrder" })
+        screen.queryByRole("button", { name: "placeOrderWithTotal" })
       ).not.toBeInTheDocument();
     });
   });
@@ -77,7 +78,7 @@ describe("CheckoutContent", () => {
       });
 
       expect(
-        screen.getByRole("button", { name: "placeOrder" })
+        screen.getByRole("button", { name: "placeOrderWithTotal" })
       ).toBeInTheDocument();
     });
 
@@ -106,11 +107,13 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: "placeOrderWithTotal" })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(
+        screen.getByRole("button", { name: "placeOrderWithTotal" })
+      );
 
       await waitFor(() => {
         expect(mockPush).toHaveBeenCalledWith(
@@ -134,11 +137,13 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: "placeOrderWithTotal" })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(
+        screen.getByRole("button", { name: "placeOrderWithTotal" })
+      );
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith("Payment declined");
@@ -157,11 +162,13 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: "placeOrderWithTotal" })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(
+        screen.getByRole("button", { name: "placeOrderWithTotal" })
+      );
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith("placeOrderError");
@@ -180,11 +187,13 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: "placeOrderWithTotal" })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(
+        screen.getByRole("button", { name: "placeOrderWithTotal" })
+      );
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith("Internal server error");
@@ -202,11 +211,13 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: "placeOrderWithTotal" })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(
+        screen.getByRole("button", { name: "placeOrderWithTotal" })
+      );
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledTimes(1);
@@ -227,11 +238,13 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: "placeOrderWithTotal" })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(
+        screen.getByRole("button", { name: "placeOrderWithTotal" })
+      );
 
       await waitFor(() => {
         expect(

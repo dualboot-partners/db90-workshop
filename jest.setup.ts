@@ -113,6 +113,11 @@ const i18nMock = {
 jest.mock("@/utils/i18n", () => i18nMock);
 jest.mock("./utils/i18n", () => i18nMock);
 
+jest.mock("@/server-actions/couponActions", () => ({
+  validateCouponAction: jest.fn(),
+  calculateCartTotalsAction: jest.fn(),
+}));
+
 // Mock i18nConfig
 jest.mock("@/i18nConfig", () => ({
   __esModule: true,

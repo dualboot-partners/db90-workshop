@@ -1,5 +1,7 @@
 "use client";
 
+import CouponSection from "@/components/CouponSection/CouponSection";
+import OrderSummaryBreakdown from "@/components/OrderSummaryBreakdown/OrderSummaryBreakdown";
 import {
   Button,
   EmptyState,
@@ -12,6 +14,8 @@ import {
 import { useCart } from "@/context/CartContext";
 import { placeOrder } from "@/server-actions/orderActions";
 import type { ActionResponse } from "@/types/actions";
+import { getEffectiveUnitPrice } from "@/utils/discountUtils";
+import { formatPrice } from "@/utils/formatPrice";
 import { getCurrentLocale } from "@/utils/i18n";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -23,14 +27,18 @@ const CheckoutContent = (): React.ReactElement => {
   const locale = getCurrentLocale(pathname);
   const { t } = useTranslation();
   const router = useRouter();
-  const { items, getSubtotal, clearCart } = useCart();
+  const { items, appliedCoupon, getOrderSummary, clearCart } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const summary = getOrderSummary();
 
   const handlePlaceOrder = useCallback(async () => {
     if (items.length === 0) return;
     setIsSubmitting(true);
     try {
-      const result = await placeOrder({ items });
+      const result = await placeOrder({
+        items,
+        couponCode: appliedCoupon?.code ?? null
+      });
       const payload = result?.data as
         | ActionResponse<{ orderId: string }>
         | undefined;
@@ -47,7 +55,7 @@ const CheckoutContent = (): React.ReactElement => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [items, clearCart, router, t, locale]);
+  }, [items, appliedCoupon, clearCart, router, t, locale]);
 
   if (items.length === 0 && !isSubmitting) {
     return (
@@ -62,48 +70,51 @@ const CheckoutContent = (): React.ReactElement => {
     );
   }
 
-  const subtotal = getSubtotal();
-
   return (
     <PageContainer maxWidth="2xl">
       <PageHeader title={t("checkoutPageTitle")} className="mb-6" />
 
       <div className="loop-card mb-6">
         <ul className="divide-y divide-gray-200 dark:divide-gray-700">
-          {items.map((item) => (
-            <li
-              key={item.productId}
-              className="flex gap-4 py-4 first:pt-0 last:pb-0"
-            >
-              <Thumbnail src={item.imageUrl} alt={item.name} size="md" />
-              <div className="min-w-0 flex-1">
-                <Text as="p" weight="medium">
-                  {item.name}
-                </Text>
-                <Text as="p" size="sm" variant="mutedLight">
-                  <Price value={item.price} variant="accent" /> ×{" "}
-                  {item.quantity}
-                </Text>
-              </div>
-              <div className="shrink-0">
-                <Text weight="medium">
-                  <Price value={item.price * item.quantity} />
-                </Text>
-              </div>
-            </li>
-          ))}
+          {items.map((item) => {
+            const unitPrice = getEffectiveUnitPrice(
+              item,
+              appliedCoupon?.percentage ?? null
+            );
+            const lineTotal = unitPrice * item.quantity;
+
+            return (
+              <li
+                key={item.productId}
+                className="flex gap-4 py-4 first:pt-0 last:pb-0"
+              >
+                <Thumbnail src={item.imageUrl} alt={item.name} size="md" />
+                <div className="min-w-0 flex-1">
+                  <Text as="p" weight="medium">
+                    {item.name}
+                  </Text>
+                  <Text as="p" size="sm" variant="mutedLight">
+                    <Price value={unitPrice} variant="accent" /> ×{" "}
+                    {item.quantity}
+                  </Text>
+                </div>
+                <div className="shrink-0">
+                  <Text weight="medium">
+                    <Price value={lineTotal} />
+                  </Text>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
       <div className="loop-card mb-6">
-        <div className="flex items-center justify-between">
-          <Text size="lg" weight="semibold">
-            {t("finalTotal")}
-          </Text>
-          <Text size="lg" weight="semibold">
-            <Price value={subtotal} />
-          </Text>
-        </div>
+        <CouponSection />
+      </div>
+
+      <div className="loop-card mb-6">
+        <OrderSummaryBreakdown summary={summary} />
       </div>
 
       <Button
@@ -113,7 +124,11 @@ const CheckoutContent = (): React.ReactElement => {
         className="w-full"
         disabled={isSubmitting}
       >
-        {isSubmitting ? t("placingOrder") : t("placeOrder")}
+        {isSubmitting
+          ? t("placingOrder")
+          : t("placeOrderWithTotal", {
+              total: formatPrice(summary.total)
+            })}
       </Button>
     </PageContainer>
   );

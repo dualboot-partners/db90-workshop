@@ -1,20 +1,32 @@
 import { prisma } from "@/db/prisma";
+import { calculateCartTotals } from "@/services/couponService";
 import type { CartItem } from "@/types/cart";
+import { getEffectiveUnitPrice } from "@/utils/discountUtils";
 import type { Order } from "@prisma/client";
 
 /**
  * Creates a new order with line items in a single transaction.
+ * Totals are recalculated server-side; client-sent prices are not trusted.
  */
-export async function createOrder(items: CartItem[]): Promise<Order> {
-  const totalPrice = items.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
+export async function createOrder(
+  items: CartItem[],
+  couponCode: string | null = null
+): Promise<Order> {
+  const totals = await calculateCartTotals(
+    items.map((item) => ({
+      originalUnitPrice: item.originalUnitPrice,
+      productDiscountPercentage: item.productDiscountPercentage,
+      quantity: item.quantity,
+    })),
+    couponCode
   );
+
+  const couponPercentage = totals.appliedCoupon?.percentage ?? null;
 
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.create({
       data: {
-        totalPrice,
+        totalPrice: totals.total,
         status: "completed",
       },
     });
@@ -24,7 +36,7 @@ export async function createOrder(items: CartItem[]): Promise<Order> {
         orderId: order.id,
         productId: item.productId,
         quantity: item.quantity,
-        unitPrice: item.price,
+        unitPrice: getEffectiveUnitPrice(item, couponPercentage),
       })),
     });
 

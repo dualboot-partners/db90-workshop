@@ -9,6 +9,7 @@ import {
 } from "@/components/shared";
 import { useCart } from "@/context/CartContext";
 import type { CartItem } from "@/types/cart";
+import { getEffectiveUnitPrice } from "@/utils/discountUtils";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 
@@ -20,8 +21,14 @@ const CartItemRow = ({
   item
 }: Readonly<CartItemRowProps>): React.ReactElement => {
   const { t } = useTranslation();
-  const { updateQuantity, removeItem } = useCart();
-  const lineTotal = item.price * item.quantity;
+  const { appliedCoupon, updateQuantity, removeItem } = useCart();
+  const unitPrice = getEffectiveUnitPrice(
+    item,
+    appliedCoupon?.percentage ?? null
+  );
+  const lineTotal = unitPrice * item.quantity;
+  const originalLineTotal = item.originalUnitPrice * item.quantity;
+  const hasDiscount = unitPrice < item.originalUnitPrice;
 
   return (
     <div className="flex gap-4 border-b border-gray-200 py-4 last:border-0 dark:border-gray-700">
@@ -31,7 +38,7 @@ const CartItemRow = ({
           {item.name}
         </Text>
         <p className="mt-1">
-          <Price value={item.price} variant="accent" />
+          <Price value={unitPrice} variant="accent" />
         </p>
         <div className="mt-2 flex items-center gap-3">
           <QuantitySelector
@@ -50,6 +57,11 @@ const CartItemRow = ({
       </div>
       <div className="shrink-0 text-right">
         <Price value={lineTotal} className="font-semibold" />
+        {hasDiscount && (
+          <Text as="p" size="sm" variant="muted" className="line-through">
+            <Price value={originalLineTotal} />
+          </Text>
+        )}
       </div>
     </div>
   );

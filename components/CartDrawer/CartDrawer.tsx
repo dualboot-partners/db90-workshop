@@ -1,6 +1,8 @@
 "use client";
 
-import { Drawer, EmptyState, Link, Price } from "@/components/shared";
+import CouponSection from "@/components/CouponSection/CouponSection";
+import OrderSummaryBreakdown from "@/components/OrderSummaryBreakdown/OrderSummaryBreakdown";
+import { Drawer, EmptyState, Link } from "@/components/shared";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
 import CartItemRow from "./CartItemRow";
@@ -15,7 +17,8 @@ const CartDrawer = ({
   onClose
 }: Readonly<CartDrawerProps>): React.ReactElement => {
   const { t } = useTranslation();
-  const { items, getSubtotal } = useCart();
+  const { items, getOrderSummary } = useCart();
+  const summary = getOrderSummary();
 
   return (
     <Drawer
@@ -27,10 +30,7 @@ const CartDrawer = ({
       footer={
         items.length > 0 ? (
           <>
-            <div className="mb-4 flex items-center justify-between text-lg font-semibold text-gray-900 dark:text-white">
-              <span>{t("subtotal")}</span>
-              <Price value={getSubtotal()} className="font-semibold" />
-            </div>
+            <OrderSummaryBreakdown summary={summary} className="mb-4" />
             <Link
               href="/checkout"
               onClick={onClose}
@@ -51,13 +51,16 @@ const CartDrawer = ({
           onAction={onClose}
         />
       ) : (
-        <ul className="divide-y divide-gray-200 dark:divide-gray-700">
-          {items.map((item) => (
-            <li key={item.productId}>
-              <CartItemRow item={item} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="divide-y divide-gray-200 dark:divide-gray-700">
+            {items.map((item) => (
+              <li key={item.productId}>
+                <CartItemRow item={item} />
+              </li>
+            ))}
+          </ul>
+          <CouponSection className="mt-6 rounded-lg border border-gray-200 p-4 dark:border-gray-700" />
+        </>
       )}
     </Drawer>
   );

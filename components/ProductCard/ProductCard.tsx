@@ -47,7 +47,8 @@ const ProductCard = ({
     addItem({
       productId: product.id,
       name: product.name,
-      price: discountedPrice,
+      originalUnitPrice: product.price,
+      productDiscountPercentage: productDiscount,
       imageUrl: product.imageUrl
     });
     toast.success(t("addToCartSuccess"));
