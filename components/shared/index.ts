@@ -4,6 +4,7 @@ export { default as Badge } from "./Badge/Badge";
 export { default as Button } from "./Button/Button";
 export { default as DataTable } from "./DataTable/DataTable";
 export { default as DescriptionList } from "./DescriptionList/DescriptionList";
+export { default as DiscountBadge } from "./DiscountBadge/DiscountBadge";
 export { default as Divider } from "./Divider/Divider";
 export { default as Drawer } from "./Drawer/Drawer";
 export { default as EmptyState } from "./EmptyState/EmptyState";

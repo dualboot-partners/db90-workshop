@@ -11,14 +11,15 @@ datasource db {
 }
 
 model Product {
-  id          String      @id @default(cuid())
-  name        String
-  description String
-  price       Float
-  imageUrl    String
-  category    String
-  createdAt   DateTime    @default(now())
-  orderItems  OrderItem[]
+  id                  String      @id @default(cuid())
+  name                String
+  description         String
+  price               Float
+  discountPercentage  Float?
+  imageUrl            String
+  category            String
+  createdAt           DateTime    @default(now())
+  orderItems          OrderItem[]
 }
 
 model Order {

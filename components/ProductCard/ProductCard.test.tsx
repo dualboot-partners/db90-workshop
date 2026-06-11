@@ -84,4 +84,32 @@ describe("ProductCard", () => {
 
     expect(toast.error).not.toHaveBeenCalled();
   });
+
+  it("renders no discount badge or strikethrough price without a product discount", () => {
+    renderProductCard();
+
+    expect(screen.queryByTestId("discount-badge")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("original-price")).not.toBeInTheDocument();
+  });
+
+  it("renders green discount badge and strikethrough original for low-tier discounts", () => {
+    renderProductCard({ ...mockProduct, price: 129, discountPercentage: 20 });
+
+    const badge = screen.getByTestId("discount-badge");
+    expect(badge).toHaveTextContent("20% off");
+    expect(badge).toHaveClass("bg-green-100");
+    expect(screen.getByTestId("original-price")).toBeInTheDocument();
+  });
+
+  it("renders red discount badge for high-tier discounts", () => {
+    renderProductCard({
+      ...mockProduct,
+      price: 149.99,
+      discountPercentage: 30
+    });
+
+    const badge = screen.getByTestId("discount-badge");
+    expect(badge).toHaveTextContent("30% OFF");
+    expect(badge).toHaveClass("bg-red-100");
+  });
 });

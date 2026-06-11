@@ -1,7 +1,12 @@
 "use client";
 
-import { Badge, Button, Price, Text } from "@/components/shared";
+import { Badge, Button, DiscountBadge, Price, Text } from "@/components/shared";
 import { useCart } from "@/context/CartContext";
+import {
+  getDiscountedPrice,
+  hasProductDiscount,
+  isHighProductDiscount
+} from "@/utils/productDiscount";
 import Image from "next/image";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -11,6 +16,7 @@ export interface ProductCardProduct {
   name: string;
   description: string;
   price: number;
+  discountPercentage?: number | null;
   imageUrl: string;
   category: string;
 }
@@ -25,11 +31,23 @@ const ProductCard = ({
   const { t } = useTranslation();
   const { addItem } = useCart();
 
+  const productDiscount = product.discountPercentage ?? null;
+  const isDiscounted = hasProductDiscount(productDiscount);
+  const discountedPrice =
+    isDiscounted && productDiscount != null
+      ? getDiscountedPrice(product.price, productDiscount)
+      : product.price;
+  const priceVariant = !isDiscounted
+    ? "catalog"
+    : isHighProductDiscount(productDiscount!)
+      ? "saleHigh"
+      : "sale";
+
   const handleAddToCart = (): void => {
     addItem({
       productId: product.id,
       name: product.name,
-      price: product.price,
+      price: discountedPrice,
       imageUrl: product.imageUrl
     });
     toast.success(t("addToCartSuccess"));
@@ -48,7 +66,12 @@ const ProductCard = ({
           className="object-cover transition-transform duration-300 group-hover:scale-105"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
         />
-        <span className="absolute left-3 top-3">
+        {isDiscounted && productDiscount != null && (
+          <span className="absolute left-3 top-3">
+            <DiscountBadge discountPercentage={productDiscount} />
+          </span>
+        )}
+        <span className="absolute right-3 top-3">
           <Badge label={product.category} />
         </span>
       </div>
@@ -60,7 +83,21 @@ const ProductCard = ({
           {product.description}
         </Text>
         <div className="mt-auto flex items-end justify-between gap-4">
-          <Price value={product.price} variant="large" />
+          <div className="flex flex-col">
+            <Price value={discountedPrice} variant={priceVariant} />
+            {isDiscounted && (
+              <span data-testid="original-price">
+                <Text
+                  as="span"
+                  size="sm"
+                  variant="muted"
+                  className="line-through"
+                >
+                  <Price value={product.price} variant="default" />
+                </Text>
+              </span>
+            )}
+          </div>
           <Button
             variant="primary"
             onClick={handleAddToCart}

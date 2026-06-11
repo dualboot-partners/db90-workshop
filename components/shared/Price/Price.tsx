@@ -7,7 +7,10 @@ const priceVariants = cva("", {
     variant: {
       default: "font-medium text-gray-900 dark:text-white",
       large: "text-2xl font-bold text-blue-600 dark:text-blue-400",
-      accent: "text-sm font-medium text-blue-600 dark:text-blue-400"
+      catalog: "text-2xl font-bold text-gray-900 dark:text-white",
+      accent: "text-sm font-medium text-blue-600 dark:text-blue-400",
+      sale: "text-2xl font-bold text-[#3b4fe8] dark:text-blue-400",
+      saleHigh: "text-2xl font-bold text-red-600 dark:text-red-400"
     }
   },
   defaultVariants: {
