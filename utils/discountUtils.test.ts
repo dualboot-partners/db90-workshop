@@ -73,12 +73,12 @@ describe("discountUtils", () => {
     });
 
     it("detects mixed carts where some items beat the coupon", () => {
-      expect(hasAnyProductDiscountBeatsCoupon([headphones, keyboard], coupon)).toBe(
-        true
-      );
-      expect(getItemsWhereProductBeatsCoupon([headphones, keyboard], coupon)).toEqual(
-        [headphones]
-      );
+      expect(
+        hasAnyProductDiscountBeatsCoupon([headphones, keyboard], coupon)
+      ).toBe(true);
+      expect(
+        getItemsWhereProductBeatsCoupon([headphones, keyboard], coupon)
+      ).toEqual([headphones]);
     });
   });
 

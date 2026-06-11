@@ -48,7 +48,13 @@ const RootLayout = ({ children }: RootLayoutProps) => {
         className={`${font.className} overflow-y-scroll-auto font-base relative min-h-screen w-full overflow-x-hidden scroll-smooth antialiased`}
       >
         <Providers>
-          <Toaster theme="system" position="bottom-right" richColors duration={2000} closeButton />
+          <Toaster
+            theme="system"
+            position="bottom-right"
+            richColors
+            duration={2000}
+            closeButton
+          />
           {children}
         </Providers>
       </body>

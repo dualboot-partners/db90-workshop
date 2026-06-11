@@ -1,9 +1,6 @@
 import type { CartItem } from "@/types/cart";
 import type { AppliedCoupon } from "@/types/coupon";
-import type {
-  DiscountSource,
-  LineDiscountBreakdown
-} from "@/types/discount";
+import type { DiscountSource, LineDiscountBreakdown } from "@/types/discount";
 import type { OrderSummary } from "@/types/orderSummary";
 import {
   getDiscountedPrice,

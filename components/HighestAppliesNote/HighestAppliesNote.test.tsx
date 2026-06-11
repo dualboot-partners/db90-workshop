@@ -9,7 +9,7 @@ const headphones: CartItem = {
   imageUrl: "/img.png",
   quantity: 1,
   originalUnitPrice: 149.99,
-  productDiscountPercentage: 30,
+  productDiscountPercentage: 30
 };
 
 const renderWithCart = (items: CartItem[]) => {
@@ -46,11 +46,13 @@ describe("HighestAppliesNote", () => {
       imageUrl: "/img.png",
       quantity: 1,
       originalUnitPrice: 129,
-      productDiscountPercentage: 10,
+      productDiscountPercentage: 10
     };
 
     renderWithCart([keyboard]);
 
-    expect(screen.queryByTestId("highest-applies-note")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("highest-applies-note")
+    ).not.toBeInTheDocument();
   });
 });

@@ -9,7 +9,7 @@ const headphones: CartItem = {
   imageUrl: "/img.png",
   quantity: 1,
   originalUnitPrice: 149.99,
-  productDiscountPercentage: 30,
+  productDiscountPercentage: 30
 };
 
 const keyboard: CartItem = {
@@ -18,7 +18,7 @@ const keyboard: CartItem = {
   imageUrl: "/img.png",
   quantity: 1,
   originalUnitPrice: 129,
-  productDiscountPercentage: 20,
+  productDiscountPercentage: 20
 };
 
 const renderWithCart = (items: CartItem[]) => {
