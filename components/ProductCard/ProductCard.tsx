@@ -1,7 +1,8 @@
 "use client";
 
-import { Badge, Button, Price, Text } from "@/components/shared";
+import { Badge, Button, DiscountBadge, Price, Text } from "@/components/shared";
 import { useCart } from "@/context/CartContext";
+import { getEffectiveUnitPrice } from "@/utils/pricing";
 import Image from "next/image";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -10,7 +11,8 @@ export interface ProductCardProduct {
   id: string;
   name: string;
   description: string;
-  price: number;
+  originalPrice: number;
+  discountPercent: number | null;
   imageUrl: string;
   category: string;
 }
@@ -25,11 +27,19 @@ const ProductCard = ({
   const { t } = useTranslation();
   const { addItem } = useCart();
 
+  const hasDiscount =
+    product.discountPercent !== null && product.discountPercent > 0;
+  const effectivePrice = getEffectiveUnitPrice(
+    product.originalPrice,
+    product.discountPercent ?? 0
+  );
+
   const handleAddToCart = (): void => {
     addItem({
       productId: product.id,
       name: product.name,
-      price: product.price,
+      originalPrice: product.originalPrice,
+      productDiscountPercent: product.discountPercent,
       imageUrl: product.imageUrl
     });
     toast.success(t("addToCartSuccess"));
@@ -48,23 +58,39 @@ const ProductCard = ({
           className="object-cover transition-transform duration-300 group-hover:scale-105"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
         />
-        <span className="absolute left-3 top-3">
-          <Badge label={product.category} />
-        </span>
+        {hasDiscount && (
+          <span className="absolute left-3 top-3">
+            <DiscountBadge
+              percent={product.discountPercent ?? 0}
+              label={t("discountBadgeOff", {
+                percent: product.discountPercent
+              })}
+            />
+          </span>
+        )}
       </div>
-      <div className="flex flex-col gap-3 p-5">
+      <div className="flex flex-col gap-2 px-4 pb-4 pt-2">
+        <Badge
+          label={product.category}
+          className="w-fit rounded-full bg-gray-800 px-2 py-[3px] text-[10px] font-bold text-gray-50 dark:bg-gray-800 dark:text-gray-50"
+        />
         <Text as="h3" size="xl" weight="semibold" className="tracking-tight">
           {product.name}
         </Text>
         <Text as="p" size="sm" variant="muted" className="line-clamp-2">
           {product.description}
         </Text>
-        <div className="mt-auto flex items-end justify-between gap-4">
-          <Price value={product.price} variant="large" />
+        <div className="mt-auto flex w-full items-center justify-between">
+          <div className="flex flex-col items-start">
+            <Price value={effectivePrice} variant="productCard" />
+            {hasDiscount && (
+              <Price value={product.originalPrice} variant="strikethrough" />
+            )}
+          </div>
           <Button
             variant="primary"
             onClick={handleAddToCart}
-            className="shrink-0"
+            className="shrink-0 rounded-[10px] px-3.5 py-2.5 text-[13px] font-semibold"
           >
             {t("addToCart")}
           </Button>

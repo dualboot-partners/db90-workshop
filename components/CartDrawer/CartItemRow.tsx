@@ -20,36 +20,82 @@ const CartItemRow = ({
   item
 }: Readonly<CartItemRowProps>): React.ReactElement => {
   const { t } = useTranslation();
-  const { updateQuantity, removeItem } = useCart();
-  const lineTotal = item.price * item.quantity;
+  const { updateQuantity, removeItem, getPricingLine } = useCart();
+
+  const pricingLine = getPricingLine(item.productId);
+  const unitPrice =
+    pricingLine?.effectiveUnitPrice ??
+    item.originalPrice * (1 - (item.productDiscountPercent ?? 0) / 100);
+  const lineOriginalTotal =
+    pricingLine?.lineOriginalTotal ?? item.originalPrice * item.quantity;
+  const lineEffectiveTotal =
+    pricingLine?.lineEffectiveTotal ?? unitPrice * item.quantity;
+  const hasLineDiscount = lineOriginalTotal > lineEffectiveTotal;
+  const hasProductDiscountWin =
+    pricingLine?.discountSource === "product" &&
+    (pricingLine.productDiscountPercent ?? 0) > 0;
+
+  const discountMessage = hasProductDiscountWin
+    ? t("productDiscountApplied", {
+        percent: pricingLine?.productDiscountPercent
+      })
+    : t("noProductDiscount");
 
   return (
-    <div className="flex gap-4 border-b border-gray-200 py-4 last:border-0 dark:border-gray-700">
-      <Thumbnail src={item.imageUrl} alt={item.name} size="lg" />
+    <div className="flex gap-3 py-4">
+      <Thumbnail
+        src={item.imageUrl}
+        alt={item.name}
+        size="md"
+        className="h-14 w-14 rounded-lg bg-gray-100 dark:bg-gray-800"
+      />
       <div className="min-w-0 flex-1">
-        <Text as="h4" weight="medium" truncate>
-          {item.name}
-        </Text>
-        <p className="mt-1">
-          <Price value={item.price} variant="accent" />
-        </p>
-        <div className="mt-2 flex items-center gap-3">
+        <div className="flex flex-col gap-1">
+          {hasLineDiscount ? (
+            <>
+              <Text as="p" size="sm" weight="semibold">
+                {item.name}
+              </Text>
+              <Price value={lineEffectiveTotal} variant="lineTotal" />
+              <Price value={lineOriginalTotal} variant="strikethrough" />
+            </>
+          ) : (
+            <div className="flex items-start justify-between gap-2">
+              <Text as="p" size="sm" weight="semibold">
+                {item.name}
+              </Text>
+              <Price value={lineEffectiveTotal} variant="lineTotal" />
+            </div>
+          )}
+          <Price value={unitPrice} variant="accent" />
+          <Text
+            as="p"
+            size="xs"
+            className={
+              hasProductDiscountWin
+                ? "text-ds-discount-500 text-[11px]"
+                : "text-[11px] text-gray-400"
+            }
+          >
+            {discountMessage}
+          </Text>
+        </div>
+
+        <div className="mt-2 flex items-center gap-2 pt-2">
           <QuantitySelector
+            size="compact"
             value={item.quantity}
             onIncrease={() => updateQuantity(item.productId, item.quantity + 1)}
             onDecrease={() => updateQuantity(item.productId, item.quantity - 1)}
           />
           <IconButton
-            icon={<TrashIcon className="h-4 w-4" />}
+            icon={<TrashIcon className="h-4 w-4 text-gray-400" />}
             onClick={() => removeItem(item.productId)}
             aria-label={t("removeItem")}
             variant="danger"
-            className="rounded p-1"
+            className="rounded p-0"
           />
         </div>
-      </div>
-      <div className="shrink-0 text-right">
-        <Price value={lineTotal} className="font-semibold" />
       </div>
     </div>
   );

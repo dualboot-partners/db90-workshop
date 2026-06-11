@@ -15,9 +15,17 @@ const mockProduct: ProductCardProduct = {
   id: "product-1",
   name: "Test Sneakers",
   description: "A great pair of sneakers for testing.",
-  price: 99.99,
+  originalPrice: 99.99,
+  discountPercent: null,
   imageUrl: "/images/sneakers.jpg",
   category: "Footwear"
+};
+
+const discountedProduct: ProductCardProduct = {
+  ...mockProduct,
+  id: "product-2",
+  originalPrice: 149.99,
+  discountPercent: 30
 };
 
 const renderProductCard = (product: ProductCardProduct = mockProduct) =>
@@ -53,6 +61,12 @@ describe("ProductCard", () => {
     expect(
       screen.getByRole("button", { name: "addToCart" })
     ).toBeInTheDocument();
+  });
+
+  it("shows discount badge when discountPercent is greater than zero", () => {
+    renderProductCard(discountedProduct);
+
+    expect(screen.getByTestId("discount-badge")).toBeInTheDocument();
   });
 
   it("calls toast.success with the addToCartSuccess key when add to cart is clicked", async () => {

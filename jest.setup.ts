@@ -27,6 +27,28 @@ if (!global.Response) {
   } as typeof Response;
 }
 
+// Mock coupon server actions used by CartContext
+jest.mock("@/server-actions/couponActions", () => ({
+  applyCoupon: jest.fn().mockResolvedValue({
+    data: { success: true, data: null }
+  }),
+  calculateCartPricingAction: jest.fn().mockResolvedValue({
+    data: {
+      success: true,
+      data: {
+        items: [],
+        originalSubtotal: 0,
+        productDiscountTotal: 0,
+        couponDiscountTotal: 0,
+        total: 0,
+        totalSavings: 0,
+        couponCode: null,
+        hasProductDiscountWins: false
+      }
+    }
+  })
+}));
+
 // Mock Next.js 15 App Router navigation
 jest.mock("next/navigation", () => ({
   useRouter: jest.fn(() => ({

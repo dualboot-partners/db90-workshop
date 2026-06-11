@@ -1,6 +1,12 @@
 "use client";
 
-import { Drawer, EmptyState, Link, Price } from "@/components/shared";
+import {
+  CouponSection,
+  Drawer,
+  EmptyState,
+  Link,
+  OrderSummary
+} from "@/components/shared";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
 import CartItemRow from "./CartItemRow";
@@ -15,7 +21,35 @@ const CartDrawer = ({
   onClose
 }: Readonly<CartDrawerProps>): React.ReactElement => {
   const { t } = useTranslation();
-  const { items, getSubtotal } = useCart();
+  const {
+    items,
+    pricing,
+    appliedCouponCode,
+    isPricingLoading,
+    couponError,
+    applyCoupon,
+    removeCoupon
+  } = useCart();
+
+  const orderSummaryLabels = {
+    subtotalLabel: t("subtotal"),
+    productDiscountsLabel: t("productDiscounts"),
+    couponDiscountLabel: t("couponDiscount"),
+    couponDiscountWithCodeLabel: t("couponDiscountWithCode"),
+    totalLabel: t("totalLabel"),
+    totalSavingsLabel: t("totalSavings")
+  };
+
+  const couponLabels = {
+    couponCodeLabel: t("couponCodeLabel"),
+    applyCouponLabel: t("applyCoupon"),
+    removeCouponLabel: t("removeCoupon"),
+    applyingCouponLabel: t("applyingCoupon"),
+    couponPlaceholder: t("couponCodePlaceholder"),
+    haveCouponCodeLabel: t("haveCouponCode"),
+    couponAppliedSuccessLabel: t("couponAppliedSuccess"),
+    couponAppliedPillLabel: t("couponAppliedPill")
+  };
 
   return (
     <Drawer
@@ -26,19 +60,32 @@ const CartDrawer = ({
       closeLabel={t("close")}
       footer={
         items.length > 0 ? (
-          <>
-            <div className="mb-4 flex items-center justify-between text-lg font-semibold text-gray-900 dark:text-white">
-              <span>{t("subtotal")}</span>
-              <Price value={getSubtotal()} className="font-semibold" />
-            </div>
+          <div className="flex flex-col gap-2.5">
+            <CouponSection
+              appliedCouponCode={appliedCouponCode}
+              isLoading={isPricingLoading}
+              error={couponError}
+              labels={couponLabels}
+              variant="drawer"
+              onApply={(code) => void applyCoupon(code)}
+              onRemove={() => void removeCoupon()}
+            />
+            {pricing && (
+              <OrderSummary
+                pricing={pricing}
+                labels={orderSummaryLabels}
+                variant="panel"
+                showSavingsPill
+              />
+            )}
             <Link
               href="/checkout"
               onClick={onClose}
-              className="loop-button-primary block w-full rounded-md py-2.5 text-center text-sm font-medium"
+              className="block w-full rounded-[10px] bg-[#3b4fe8] py-3.5 text-center text-[15px] font-semibold text-white hover:bg-[#3244d4]"
             >
               {t("checkout")}
             </Link>
-          </>
+          </div>
         ) : undefined
       }
     >
@@ -51,7 +98,7 @@ const CartDrawer = ({
           onAction={onClose}
         />
       ) : (
-        <ul className="divide-y divide-gray-200 dark:divide-gray-700">
+        <ul>
           {items.map((item) => (
             <li key={item.productId}>
               <CartItemRow item={item} />

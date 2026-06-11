@@ -22,6 +22,10 @@ const OrderConfirmationPage = async (
     <OrderConfirmationContent
       orderId={order.id}
       totalPrice={order.totalPrice}
+      originalSubtotal={order.originalSubtotal}
+      productDiscountTotal={order.productDiscountTotal}
+      couponDiscountTotal={order.couponDiscountTotal}
+      couponCode={order.couponCode}
       createdAt={order.createdAt}
       successTitle={t("orderConfirmationTitle")}
       successMessage={t("orderConfirmationMessage")}
@@ -29,6 +33,15 @@ const OrderConfirmationPage = async (
       totalLabel={t("totalLabel")}
       dateLabel={t("dateLabel")}
       continueShoppingLabel={t("continueShopping")}
+      orderSavingsMessageLabel={t("orderSavingsMessage")}
+      orderSummaryLabels={{
+        subtotalLabel: t("originalSubtotal"),
+        productDiscountsLabel: t("productDiscounts"),
+        couponDiscountLabel: t("couponDiscount"),
+        couponDiscountWithCodeLabel: t("couponDiscountWithCode"),
+        totalLabel: t("totalLabel"),
+        totalSavingsLabel: t("totalSavings")
+      }}
     />
   );
 };

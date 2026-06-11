@@ -15,21 +15,44 @@ jest.mock("@/server-actions/orderActions", () => ({
   placeOrder: jest.fn()
 }));
 
+jest.mock("@/server-actions/couponActions", () => ({
+  applyCoupon: jest.fn(),
+  calculateCartPricingAction: jest.fn().mockResolvedValue({
+    data: {
+      success: true,
+      data: {
+        items: [],
+        originalSubtotal: 99.99,
+        productDiscountTotal: 0,
+        couponDiscountTotal: 0,
+        total: 99.99,
+        totalSavings: 0,
+        couponCode: null,
+        hasProductDiscountWins: false
+      }
+    }
+  })
+}));
+
 import { placeOrder } from "@/server-actions/orderActions";
 
 const MOCK_CART_ITEMS = [
   {
     productId: "product-1",
     name: "Test Sneakers",
-    price: 99.99,
+    originalPrice: 99.99,
+    productDiscountPercent: null,
     imageUrl: "/images/sneakers.jpg",
     quantity: 1
   }
 ];
 
 /** Renders CheckoutContent with CartProvider pre-loaded with items via localStorage. */
-const renderCheckout = (cartItems = MOCK_CART_ITEMS) => {
+const renderCheckout = (cartItems = MOCK_CART_ITEMS, couponCode?: string) => {
   localStorage.setItem("cart", JSON.stringify(cartItems));
+  if (couponCode) {
+    localStorage.setItem("cart-coupon", couponCode);
+  }
   return render(
     <CartProvider>
       <CheckoutContent />
@@ -63,7 +86,7 @@ describe("CheckoutContent", () => {
       );
 
       expect(
-        screen.queryByRole("button", { name: "placeOrder" })
+        screen.queryByRole("button", { name: /placeOrder/i })
       ).not.toBeInTheDocument();
     });
   });
@@ -77,7 +100,7 @@ describe("CheckoutContent", () => {
       });
 
       expect(
-        screen.getByRole("button", { name: "placeOrder" })
+        screen.getByRole("button", { name: /placeOrder/i })
       ).toBeInTheDocument();
     });
 
@@ -106,11 +129,11 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: /placeOrder/i })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(screen.getByRole("button", { name: /placeOrder/i }));
 
       await waitFor(() => {
         expect(mockPush).toHaveBeenCalledWith(
@@ -119,6 +142,31 @@ describe("CheckoutContent", () => {
       });
 
       expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it("sends couponCode in placeOrder when coupon is applied", async () => {
+      const user = userEvent.setup();
+
+      (placeOrder as jest.Mock).mockResolvedValue({
+        data: { success: true, data: { orderId: "order-456" } }
+      });
+
+      renderCheckout(MOCK_CART_ITEMS, "SAVE20");
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: /placeOrder/i })
+        ).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole("button", { name: /placeOrder/i }));
+
+      await waitFor(() => {
+        expect(placeOrder).toHaveBeenCalledWith({
+          items: [{ productId: "product-1", quantity: 1 }],
+          couponCode: "SAVE20"
+        });
+      });
     });
   });
 
@@ -134,11 +182,11 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: /placeOrder/i })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(screen.getByRole("button", { name: /placeOrder/i }));
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith("Payment declined");
@@ -157,11 +205,11 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: /placeOrder/i })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(screen.getByRole("button", { name: /placeOrder/i }));
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith("placeOrderError");
@@ -180,11 +228,11 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: /placeOrder/i })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(screen.getByRole("button", { name: /placeOrder/i }));
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith("Internal server error");
@@ -202,11 +250,11 @@ describe("CheckoutContent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: /placeOrder/i })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(screen.getByRole("button", { name: /placeOrder/i }));
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledTimes(1);
@@ -220,22 +268,21 @@ describe("CheckoutContent", () => {
     it("disables the place order button while submitting", async () => {
       const user = userEvent.setup();
 
-      // Never resolves so we can catch the loading state
       (placeOrder as jest.Mock).mockReturnValue(new Promise(() => {}));
 
       renderCheckout();
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placeOrder" })
+          screen.getByRole("button", { name: /placeOrder/i })
         ).toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "placeOrder" }));
+      await user.click(screen.getByRole("button", { name: /placeOrder/i }));
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "placingOrder" })
+          screen.getByRole("button", { name: /placingOrder/i })
         ).toBeDisabled();
       });
     });

@@ -4,7 +4,16 @@
 export interface CartItem {
   productId: string;
   name: string;
-  price: number;
+  originalPrice: number;
+  productDiscountPercent: number | null;
   imageUrl: string;
+  quantity: number;
+}
+
+/**
+ * Minimal cart line input for server-side pricing validation.
+ */
+export interface CartLineInput {
+  productId: string;
   quantity: number;
 }

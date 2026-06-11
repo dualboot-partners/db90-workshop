@@ -51,10 +51,10 @@ describe("InlineAlert", () => {
         <InlineAlert message={mockMessage} variant="warning" />
       );
       const element = container.firstChild as HTMLElement;
-      expect(element.className).toContain("bg-yellow-50");
-      expect(element.className).toContain("text-yellow-700");
-      expect(element.className).toContain("dark:bg-yellow-900/20");
-      expect(element.className).toContain("dark:text-yellow-400");
+      expect(element.className).toContain("bg-amber-50");
+      expect(element.className).toContain("text-amber-900");
+      expect(element.className).toContain("dark:bg-amber-900/20");
+      expect(element.className).toContain("dark:text-amber-200");
     });
   });
 
@@ -62,9 +62,10 @@ describe("InlineAlert", () => {
     it("should apply base styles", () => {
       const { container } = render(<InlineAlert message={mockMessage} />);
       const element = container.firstChild as HTMLElement;
-      expect(element.className).toContain("rounded-md");
-      expect(element.className).toContain("p-3");
-      expect(element.className).toContain("text-sm");
+      expect(element.className).toContain("rounded-lg");
+      expect(element.className).toContain("px-4");
+      expect(element.className).toContain("py-3");
+      expect(element.className).toContain("text-xs");
     });
 
     it("should apply custom className", () => {

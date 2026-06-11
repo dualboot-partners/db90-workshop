@@ -1,31 +1,35 @@
 import { prisma } from "@/db/prisma";
-import type { CartItem } from "@/types/cart";
+import type { CartLineInput } from "@/types/cart";
+import type { OrderPricingSummary } from "@/types/pricing";
 import type { Order } from "@prisma/client";
 
 /**
  * Creates a new order with line items in a single transaction.
+ * Uses server-calculated pricing — never trusts client-provided prices.
  */
-export async function createOrder(items: CartItem[]): Promise<Order> {
-  const totalPrice = items.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
-
+export async function createOrder(
+  _lines: CartLineInput[],
+  pricing: OrderPricingSummary
+): Promise<Order> {
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.create({
       data: {
-        totalPrice,
-        status: "completed",
-      },
+        totalPrice: pricing.total,
+        originalSubtotal: pricing.originalSubtotal,
+        productDiscountTotal: pricing.productDiscountTotal,
+        couponDiscountTotal: pricing.couponDiscountTotal,
+        couponCode: pricing.couponCode,
+        status: "completed"
+      }
     });
 
     await tx.orderItem.createMany({
-      data: items.map((item) => ({
+      data: pricing.items.map((item) => ({
         orderId: order.id,
         productId: item.productId,
         quantity: item.quantity,
-        unitPrice: item.price,
-      })),
+        unitPrice: item.effectiveUnitPrice
+      }))
     });
 
     return order;
@@ -40,9 +44,9 @@ export async function getOrderById(orderId: string) {
     where: { id: orderId },
     include: {
       items: {
-        include: { product: true },
-      },
-    },
+        include: { product: true }
+      }
+    }
   });
 }
 
@@ -54,8 +58,8 @@ export async function getAllOrders() {
     orderBy: { createdAt: "desc" },
     include: {
       items: {
-        include: { product: { select: { name: true } } },
-      },
-    },
+        include: { product: { select: { name: true } } }
+      }
+    }
   });
 }

@@ -1,8 +1,57 @@
 "use client";
 
 import { MinusIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { cva, type VariantProps } from "class-variance-authority";
 
-interface QuantitySelectorProps {
+const quantitySelectorVariants = cva(
+  "inline-flex items-center border border-gray-200 dark:border-gray-700",
+  {
+    variants: {
+      size: {
+        default: "rounded-md",
+        compact: "rounded-lg"
+      }
+    },
+    defaultVariants: {
+      size: "default"
+    }
+  }
+);
+
+const buttonVariants = cva(
+  "flex items-center justify-center text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-700",
+  {
+    variants: {
+      size: {
+        default: "h-9 w-9",
+        compact: "h-7 w-7 text-sm"
+      }
+    },
+    defaultVariants: {
+      size: "default"
+    }
+  }
+);
+
+const valueVariants = cva(
+  "text-center font-normal tabular-nums text-gray-700 dark:text-gray-300",
+  {
+    variants: {
+      size: {
+        default:
+          "min-w-10 px-2 text-sm font-medium text-gray-900 dark:text-white",
+        compact: "h-7 w-8 text-sm"
+      }
+    },
+    defaultVariants: {
+      size: "default"
+    }
+  }
+);
+
+interface QuantitySelectorProps extends VariantProps<
+  typeof quantitySelectorVariants
+> {
   value: number;
   min?: number;
   max?: number;
@@ -17,6 +66,7 @@ const QuantitySelector = ({
   max = 99,
   onIncrease,
   onDecrease,
+  size = "default",
   "aria-label": ariaLabel = "Quantity"
 }: Readonly<QuantitySelectorProps>): React.ReactElement => {
   const canDecrease = value > min;
@@ -24,7 +74,7 @@ const QuantitySelector = ({
 
   return (
     <div
-      className="inline-flex items-center rounded-md border border-gray-300 dark:border-gray-600"
+      className={quantitySelectorVariants({ size })}
       role="group"
       aria-label={ariaLabel}
     >
@@ -32,25 +82,30 @@ const QuantitySelector = ({
         type="button"
         onClick={onDecrease}
         disabled={!canDecrease}
-        className="flex h-9 w-9 items-center justify-center text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-700"
+        className={buttonVariants({ size })}
         aria-label="Decrease quantity"
       >
-        <MinusIcon className="h-4 w-4" />
+        {size === "compact" ? (
+          <span aria-hidden="true">−</span>
+        ) : (
+          <MinusIcon className="h-4 w-4" />
+        )}
       </button>
-      <span
-        className="min-w-10 px-2 text-center text-sm font-medium tabular-nums text-gray-900 dark:text-white"
-        aria-live="polite"
-      >
+      <span className={valueVariants({ size })} aria-live="polite">
         {value}
       </span>
       <button
         type="button"
         onClick={onIncrease}
         disabled={!canIncrease}
-        className="flex h-9 w-9 items-center justify-center text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-700"
+        className={buttonVariants({ size })}
         aria-label="Increase quantity"
       >
-        <PlusIcon className="h-4 w-4" />
+        {size === "compact" ? (
+          <span aria-hidden="true">+</span>
+        ) : (
+          <PlusIcon className="h-4 w-4" />
+        )}
       </button>
     </div>
   );

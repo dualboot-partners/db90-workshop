@@ -11,22 +11,36 @@ datasource db {
 }
 
 model Product {
-  id          String      @id @default(cuid())
-  name        String
-  description String
-  price       Float
-  imageUrl    String
-  category    String
-  createdAt   DateTime    @default(now())
-  orderItems  OrderItem[]
+  id               String      @id @default(cuid())
+  name             String
+  description      String
+  originalPrice    Float
+  discountPercent  Float?
+  imageUrl         String
+  category         String
+  createdAt        DateTime    @default(now())
+  orderItems       OrderItem[]
+}
+
+model Coupon {
+  id              String    @id @default(cuid())
+  code            String    @unique
+  discountPercent Float
+  expiresAt       DateTime?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
 }
 
 model Order {
-  id         String      @id @default(cuid())
-  totalPrice Float
-  status     String      @default("completed")
-  createdAt  DateTime    @default(now())
-  items      OrderItem[]
+  id                   String      @id @default(cuid())
+  totalPrice           Float
+  originalSubtotal     Float
+  productDiscountTotal Float       @default(0)
+  couponDiscountTotal  Float       @default(0)
+  couponCode           String?
+  status               String      @default("completed")
+  createdAt            DateTime    @default(now())
+  items                OrderItem[]
 }
 
 model OrderItem {

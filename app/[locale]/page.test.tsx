@@ -9,7 +9,8 @@ jest.mock("@/services/productService", () => ({
       id: "1",
       name: "Product 1",
       description: "Description 1",
-      price: 100,
+      originalPrice: 100,
+      discountPercent: null,
       imageUrl: "/images/product1.jpg",
       createdAt: new Date("2024-01-01"),
       updatedAt: new Date("2024-01-01")
@@ -18,7 +19,8 @@ jest.mock("@/services/productService", () => ({
       id: "2",
       name: "Product 2",
       description: "Description 2",
-      price: 200,
+      originalPrice: 200,
+      discountPercent: null,
       imageUrl: "/images/product2.jpg",
       createdAt: new Date("2024-01-02"),
       updatedAt: new Date("2024-01-02")
